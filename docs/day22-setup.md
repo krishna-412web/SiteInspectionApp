@@ -75,6 +75,7 @@ The supplied images are saved as references:
 - [Inspection list: loaded, empty and unreadable](mockups/03-inspection-list.png)
 - [Checklist: new, draft, validation and blocked camera](mockups/04-checklist-form.png)
 - [Checklist: blocked camera, edit submitted and preview](mockups/05-checklist-modes.png)
+- [Profile: signed-in user, app information and logout](mockups/06-profile.png)
 
 ```text
 Login                         Home
@@ -99,7 +100,34 @@ SUBMITTED                     Is the site safe? [Yes] [No]
 
 List empty: document icon, No inspections yet, explanatory copy and Start your first inspection. Read failure: red error icon, explanation and Try again; never present corrupt data as successful empty storage. Blocked camera: modal with Not now/Open settings; picking from the gallery remains available. In preview, hide add/remove photo controls and disable editable fields.
 
-A Profile mockup was not supplied. Do not invent its detailed layout in this milestone; the final task needs saved user information and logout behavior. Exact must-have definitions m1…m9 and later daily tasks were not supplied; the screenshots' ID tags alone do not define them.
+The Profile mockup was supplied in a follow-up and is now saved above. Its third-tab route is `ProfileTab`, using AuthContext. Exact must-have definitions m1…m9 and later daily tasks were not supplied; the screenshots' ID tags alone do not define them.
+
+### Profile mockup review
+
+```text
+Profile
+[initials avatar]  <firstName lastName>
+                  <email>
+APP
+[Version                         <app version>]
+[Log in with                     dummyjson.com]
+[                  Log out                    ]
+[Home]              [Inspections]     [Profile]
+```
+
+Use the authenticated user's name/email and derive avatar initials from that name. The mockup does not request an editable profile photo or extra camera/gallery controls. The app-info rows show version and login provider. `1.0.0` is mockup sample content; package.json currently declares `0.0.1`. Resolve the version from maintained app metadata during screen implementation rather than hardcoding the sample or changing the app version for this mockup.
+
+The existing `src/modules/Profile/` folder is sufficient; add its `index.tsx` and `style.ts` when implementing the screen. Reuse the reserved Context, Navigation and Token boundaries for shared user state, the tab and logout. No additional folder, placeholder screen, user model, dependency or palette token is needed for this reference update. The existing route constant now uses `ProfileTab`, matching the supplied mockup, and its computed tab type follows that value.
+
+| Profile element | Existing theme tokens |
+| --- | --- |
+| Screen and cards | `background`, `card`, `border`, `radius.card` |
+| Name, labels and supporting values | `text`, `mutedText`, existing font sizes |
+| Initials avatar and selected Profile tab | `accentSurface`, `primary`, `radius.round` |
+| Outlined Log out action | `danger` for text/icon/border, `card` for surface |
+| Row spacing and interactive targets | Existing `spacing` values and `size.touchTarget` |
+
+Logout must preserve per-user inspections and their photos. The mockup documents the intended layout; no Profile runtime UI or logout behavior is implemented by saving it.
 
 ## Data and route contracts
 
@@ -145,3 +173,5 @@ Verification completed 16 December 2026 against this setup:
 | Android/iOS builds, device checks, API requests and Jest | NOT RUN; no runtime feature was implemented |
 
 Branch: `feature/day22-setup`. The setup was committed and published as `dfb0254`. [PR #1](https://github.com/krishna-412web/SiteInspectionApp/pull/1) targets `main` and awaits teammate review. The theme was intentionally renamed to `src/theme/theme.ts` to match the task. This documentation correction updates the earlier path references; no application code changes. Before building feature screens, validate navigation/dependency setup and use a feature PR with teammate review.
+
+Profile reference follow-up: added `06-profile.png`, reviewed all six mockup links, reused existing folders/theme, and aligned `PAGE_PROFILE` with `ProfileTab`. The original verification table above describes the initial setup; follow-up verification is recorded in `plans/day22/research.md`.

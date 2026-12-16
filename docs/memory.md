@@ -161,6 +161,7 @@ Do not copy old passing counts into a new result. For SiteInspectionApp, see `da
 - No custom server, json-server or db.json. DummyJSON authenticates; inspections live on the phone.
 - MMKV holds the logged-in user and a separate inspection list for each user. Keychain holds the token. Passwords are not persisted.
 - Logging out keeps each user's drafts, submitted records and app-owned photo files. Logging back in restores that user's data.
+- The supplied Profile mockup uses route `ProfileTab`: initials avatar, authenticated full name/email, app version/login-provider rows and an outlined red Log out button. Reuse the current theme and Profile module; no editable avatar is requested. Read app metadata for the real version rather than hardcoding the mockup's `1.0.0`.
 - `safe` is `boolean | null`: `false` is a valid No answer, so required validation must check `safe === null`, not `!safe`.
 - New starts blank. Draft opens exactly as last saved. Both allow Save as draft and Submit.
 - Only Submit validates nonblank site, a Yes/No selection and at least one photo. Save as draft and Save changes never enforce these required fields.
@@ -177,7 +178,7 @@ Do not copy old passing counts into a new result. For SiteInspectionApp, see `da
 3. `src/preference/{StaticVariables,ConfigSettings}.ts`: routes, storage names, Keychain service and DummyJSON base URL.
 4. `src/models/Inspection.ts`: the supplied Inspection and FormMode contracts.
 5. `src/services/Navigation/types.ts`: typed tabs/root and a discriminated form route requiring ID outside new mode.
-6. `docs/mockups/`: the five supplied reference screenshots. These are mockups, not screenshots of implemented screens.
+6. `docs/mockups/`: the six supplied reference screenshots, including the later Profile mockup. These are mockups, not screenshots of implemented screens.
 
 The theme was intentionally renamed to `theme.ts` to match the Day 22 task. CoffeeApp still uses `Colors.ts`; references in its learning history above describe that project.
 

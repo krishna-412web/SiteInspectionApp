@@ -10,7 +10,7 @@
 | Native version difference | Final CLI RN 0.89.1 vs Coffee RN 0.88.1 | Verify dependencies/setup when each native feature is added |
 | Historical guides differ | Early designs and API docs predate current source | Keep code and supplied final rules authoritative; date verification |
 | Missing later training details | Only Day 22, screenshots and behavioral rules supplied | Do not invent the remaining daily tasks or definitions of m1…m9 |
-| Profile design absent | No Profile screenshot supplied | Confirm layout when implementing that screen; no blocker for this setup |
+| Profile design supplied in follow-up | Saved as `docs/mockups/06-profile.png`; identity, app-info and logout layout are now available | Reuse existing folders/theme; use real user data and app metadata, not sample identity/version |
 | Final runtime still absent | Day 22 adds foundation only | Do not mistake reserved folders/types for working login or persistence |
 
 No unresolved product decision prevents the requested foundation. Before authentication implementation, settle how saved-user/token inconsistencies and token expiry affect session restoration. Before inspection implementation, define a save/discard-safe photo lifecycle and corruption recovery without deleting user data. Branch/PR teammate review remains a workflow step; no publication is authorized by this setup.
