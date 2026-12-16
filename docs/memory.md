@@ -1,6 +1,6 @@
 # React Native learning memory: SiteCheck → NotesApp → CoffeeApp → SiteInspectionApp
 
-Reviewed 16 December 2026. The latest [reviewer guidelines](reviewer-guidelines.md) are the requirements reference; they supersede earlier setup assumptions. Read this at the start of every SiteInspectionApp task, then verify the relevant source. This file is a reference, not a claim that future features already work.
+Reviewed 16 December 2026. Latest work: [Login implementation](login-implementation.md) is prepared on `feature/login`; [tests are created but not run](login-testing.md). Historical Day 22 statements below describe their recorded revisions. The latest [reviewer guidelines](reviewer-guidelines.md) are the requirements reference; they supersede earlier setup assumptions. Read this at the start of every SiteInspectionApp task, then verify the relevant source. This file is a reference, not a claim that future features already work.
 
 ## Projects and evidence
 
@@ -179,7 +179,7 @@ Do not copy old passing counts into a new result. For SiteInspectionApp, see `da
 1. `docs/reviewer-guidelines.md`, then `docs/day22-setup.md`: current requirements/progress, followed by the actual Day 22 folder map, palette and sketches.
 2. `src/theme/theme.ts`: the task-required filename, using Coffee's named theme shape with SiteCheck-inspired final-project colors and compact card/input radii.
 3. `src/preference/{StaticVariables,ConfigSettings}.ts`: routes, storage names, Keychain service and DummyJSON base URL.
-4. `src/models/Inspection.ts`: current Inspection and FormMode contracts; the reviewer now requires moving them to `src/types` during code alignment.
+4. `src/types/Inspection.ts` and `src/types/User.ts`: current domain contracts and shared validated user whitelist; the Inspection move was completed in the Login feature.
 5. `src/services/Navigation/types.ts`: typed tabs/root and a discriminated form route requiring ID outside new mode.
 6. `docs/mockups/`: the six supplied reference screenshots, including the later Profile mockup. These are mockups, not screenshots of implemented screens.
 
@@ -200,3 +200,13 @@ Published branch: `feature/day22-setup`. Commits: `dfb0254` foundation and learn
 Completed foundation: CoffeeApp-style folders; shared theme.ts; constants/base URL; Inspection/FormMode and initial route types; six reference images covering all five screens; setup/plan/risk/research notes; and startup instructions to consult memory. Earlier static checks passed at their recorded revisions. App.tsx still shows the CLI starter; the reserved handlers/services/modules do not implement their features. No runtime must-have is complete: 0/9.
 
 This follow-up records the reviewer rules in docs/reviewer-guidelines.md, corrects the deadline and planned per-user key example, and lists required code alignment without changing code. Pending differences include #B91C1C error red, src/types, named ROUTES/InspectionsTab and the nested navigation structure. No new app tests, package installs, commits or pushes were performed for this docs-only review.
+
+## 8. Login feature — implemented source, testing deferred
+
+The Day 22 and reviewer-doc work is now merged into main (base 0a74d67). Branch feature/login contains the requested login implementation. App delegates to Navigation; AuthContext restores a matching Keychain/MMKV pair under a plain-logo startup state and chooses Login or tabs. Login has reviewer field errors, eye toggle, loading lock, wrong-credential/no-signal boxes and public DummyJSON POST. A shared Axios interceptor reads the current token for protected requests.
+
+Keychain's username is the user ID and password slot is accessToken under the app service. MMKV stores only User's six profile fields at user.<id> plus the active-ID pointer loggedInUser. save/read both use getUser to reject invalid records and strip extra fields. Login publishes the user only after saving; logout removes only current credential/profile/pointer, preserving all inspection keys/photos. Native storage and real persistence remain unverified until testing.
+
+Named ROUTES, src/types and error red #B91C1C are now implemented. Authenticated tabs and the initial Inspections stack exist; Home/list are minimal shells and Profile has real identity/logout only. Full Home/list/form/inspection storage/photos are later work. No optional upload/Redux was added.
+
+See docs/login-implementation.md for exact file scope and what/how/why; docs/plans/login for the plan/research; docs/login-testing.md for prepared coverage and manual build handoff. Dependencies were installed and source was formatted/reviewed. Per the user, all tests, type/lint checks, app builds and device actions are NOT RUN until they manually build and authorize continuation. Do not turn source completion into a passed must-have or copy old test counts. No commit/push/PR is authorized by this feature request.

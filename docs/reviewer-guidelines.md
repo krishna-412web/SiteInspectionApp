@@ -122,7 +122,7 @@ Provide clear credential errors and friendly unreachable/network errors. Use one
 
 No live auth request or library compatibility verification was performed for this documentation review. Verify APIs/package behavior during the corresponding feature work.
 
-## Nine must-haves and current progress
+## Nine must-haves — Day 22 baseline
 
 Status at source revision `a7a4078`, reviewed 16 December 2026. The app still renders the CLI starter. The folders, types and theme are preparation; **0/9 are complete**. Historical source checks are not runtime acceptance evidence.
 
@@ -140,7 +140,7 @@ Status at source revision `a7a4078`, reviewed 16 December 2026. The app still re
 
 For list rows, Safe/Not safe comes from the saved boolean; incomplete drafts retain an unanswered state. Use FlashList as required, not a substitute list component merely because earlier exercises used FlatList. Gallery must support selecting several images at once. Photos appear in a horizontal row; preview has no mutation controls. Handle blocked camera permission with a settings path and preserve gallery as an alternative.
 
-## Current setup differences to address during implementation
+## Day 22 setup differences (historical; Login follow-up below updates them)
 
 | Requirement | Verified current source | Required follow-up |
 | --- | --- | --- |
@@ -163,3 +163,17 @@ Redux Toolkit is also optional: the supplied text suggests an inspections slice 
 Before marking any must-have done, verify its observable behavior on Android emulator and own phone, with the two supplied users for persistence/isolation. Prioritize login restore/logout, draft round-trip, submit validation including No, same-ID updates, edit cancellation, immutable preview, multiple selected photos, blocked permission, unreadable storage and network errors. Check the tab bar only on the three main screens and Home's jump to a new form in Inspections.
 
 At feature completion, record executed commands/device checks and evidence, update docs/memory.md and this progress table, and keep unexecuted checks clearly marked. Do not replace the reviewer's actual daily tasks with an invented timetable.
+
+## Login task follow-up — current source, not verification
+
+The supplied Login task has been implemented on feature/login after the baseline above. Detailed source scope and the user's storage explanation are in [login-implementation.md](login-implementation.md); test execution remains deferred in [login-testing.md](login-testing.md).
+
+| Area | Current implementation status |
+| --- | --- |
+| m1 login/restore/logout | Source implemented: exact field errors, eye toggle, loading/duplicate guard, HTTP400 and no-signal states, persisted matching user/token pair, logo bootstrap, session-only logout; NOT RUN |
+| m6 shared Axios | Client/interceptor and login response validation implemented; NOT RUN |
+| m7 types/layout/theme | User/Inspection in src/types, named ROUTES and required red implemented; NOT RUN |
+| m2 navigation | Authenticated tabs and initial InspectionList stack implemented; ChecklistForm, form tab visibility and Home→new flow remain later work |
+| Other inspection must-haves | Not implemented; no runtime inspection records/photos or full Home/Profile layouts claimed |
+
+MMKV now keeps the current profile at user.<id> and active ID at loggedInUser; the Keychain credential's username is String(id) and password slot is accessToken. User data is whitelisted on API and storage reads/writes. Inspection keys remain untouched. These choices implement the user's requested user-ID association without saving tokens in MMKV. All must-haves remain unverified until the deferred automated/emulator/own-phone checks; no new completion count is claimed.

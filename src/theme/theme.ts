@@ -7,7 +7,7 @@ export const theme = {
     text: '#111827',
     mutedText: '#6B7280',
     border: '#E3E7ED',
-    danger: '#DC2626',
+    danger: '#B91C1C',
     dangerSurface: '#FEE2E2',
     dangerBorder: '#FCA5A5',
     overlay: '#11182780',
