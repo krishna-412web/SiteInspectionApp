@@ -1,0 +1,23 @@
+# Day 22 — SiteInspectionApp foundation
+
+Revision 1 — APPROVED for the requested foundation. Implementation branch: `feature/day22-setup`. Authorization: the original implementation request and the follow-up “please continue i have given full permission”. Scope authorized by the user's request to review prior apps and set up the CLI project with CoffeeApp folders, reused theme, supplied Inspection type and mockups. This is an Android training project under E:/Android/Projects, not the BIS application; BIS ticket/database/design-system workflows do not apply.
+
+## Existing work and remaining setup
+
+SiteInspectionApp starts at commit 3e67032 with the CLI starter and React Native 0.89.1. CoffeeApp supplies verified folder/theme conventions. SiteCheck supplies the blue inspection palette. NotesApp/CoffeeApp source supplies the learning history. No final auth, inspection storage or screens exist yet.
+
+1. Review relevant docs/source/history of all three reference apps without modifying them.
+2. Save docs/memory.md with evidence, practiced concepts, code ownership, reuse and differences from the final task; add AGENTS.md so future work reads it first.
+3. Add src/theme/Colors.ts following Coffee's theme shape and SiteCheck-inspired mockup palette. Add preference constants/config.
+4. Add src/models/Inspection.ts with the exact supplied fields and src/services/Navigation/types.ts with form-mode/ID contracts.
+5. Reserve only needed Coffee-style handler/service/module folders with .gitkeep. Keep starter App, dependencies and native configuration unchanged.
+6. Save the five supplied mockups and docs/day22-setup.md with folder map, wireframes, palette, final rules and remaining work.
+7. Run existing TypeScript/ESLint/format checks when available and inspect the resulting file scope; record results honestly.
+
+## File scope and reuse
+
+New paths only: AGENTS.md; docs/memory.md; docs/day22-setup.md; docs/mockups/*.png; these three planning artifacts; src/theme/Colors.ts; src/preference/{StaticVariables,ConfigSettings}.ts; src/models/Inspection.ts; src/services/Navigation/types.ts; .gitkeep in reserved folders. No existing function/caller changes; no new runtime functions. No database, environment, API implementation, UI implementation, native permission, package or data migration changes.
+
+## Acceptance
+
+Memory explains the reviewed concepts and source evidence; future startup instruction points to it. Folder boundaries and named theme import match CoffeeApp. Theme represents supplied mockups. Inspection type matches the task and non-new form routes require ID. Only scoped additions exist. Static checks report actual results. Login, persisted inspections, native photos and device testing remain later milestones.
