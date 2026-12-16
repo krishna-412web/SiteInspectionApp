@@ -4,7 +4,7 @@ export default {
   PAGE_HOME: 'HomeTab',
   PAGE_INSPECTION_LIST: 'InspectionList',
   PAGE_CHECKLIST_FORM: 'ChecklistForm',
-  PAGE_PROFILE: 'Profile',
+  PAGE_PROFILE: 'ProfileTab',
   STORAGE_KEY_USER: 'loggedInUser',
   STORAGE_KEY_INSPECTIONS: 'inspections',
   KEYCHAIN_SERVICE: 'siteinspectionapp.auth',

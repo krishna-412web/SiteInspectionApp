@@ -53,3 +53,29 @@ ec24e4fdcac58335e947c11f37ba42e16074cadfe5e38b9bf9f51f85b7a72f78  src/theme/Colo
 The user intentionally renamed `src/theme/Colors.ts` to `src/theme/theme.ts` before committing and publishing `dfb0254`. The original fingerprints above preserve their capture-time paths. The theme content hash is unchanged: `ec24e4fdcac58335e947c11f37ba42e16074cadfe5e38b9bf9f51f85b7a72f78`. Current app instructions, setup notes, memory and plan now use `theme.ts`; CoffeeApp references retain its actual `Colors.ts` filename.
 
 The setup-time remote/commit status above is historical. The branch is now published, and [PR #1](https://github.com/krishna-412web/SiteInspectionApp/pull/1) targets `main`. This follow-up changes documentation only. Verification: theme file exists, its content matches the recorded fingerprint, and documentation diff/whitespace were checked. No runtime tests were rerun for this documentation correction.
+
+## Profile mockup follow-up
+
+Reviewed the user-supplied Profile screenshot and saved an exact copy at `docs/mockups/06-profile.png` (SHA-256 `07dbad82fb7c2ef0ee6d16f2b1d0ecff6c66217bf005266df49241a41b5b8ca4`). It shows ProfileTab, AuthContext, initials/name/email, version and DummyJSON provider rows, and an outlined red Log out action. Existing `src/modules/Profile/.gitkeep`, Context/Token/Navigation boundaries and all needed theme tokens were verified on disk. No new folders or theme changes are necessary. package.json version is `0.0.1`; mockup `1.0.0` is a display example, not a requested version bump.
+
+Updated PAGE_PROFILE from `Profile` to `ProfileTab` to match the supplied route. The only existing consumer is the computed MainTabParamList key, so the type automatically follows it; there are no implemented navigator/screen callers to migrate. Setup/memory/plan/risk notes now include the sixth mockup and resolve the previously missing Profile design. No screen, dependency, authentication, storage or native behavior was added. Verification passed: TypeScript noEmit; Prettier on StaticVariables.ts; git diff --check; all six mockup links resolve; saved Profile screenshot is byte-identical to the attachment; theme.ts is unchanged from HEAD. Jest and device/build checks were not run for this reference/route-constant update. Current StaticVariables.ts SHA-256: `f3a26e841357d5ff11fd1997f9c1d9c38a8a1902725b5a803da003d2e70cbaff`.
+
+## Reviewer-guideline refresh — 16 December 2026
+
+Source reviewed: clean feature/day22-setup at a7a4078; AGENTS, learning memory, Day 22 setup/plan/risks, App.tsx and current theme/constants/navigation/domain-type source. Supplied reviewer text is the requirement source; no Training Hub access or live API check was needed to record it. Verified that App still uses NewAppScreen; no final feature implementation is present. The latest explicit deadline is 6 January 2027 (Day 38), replacing the earlier 8 January date. All nine must-haves are now known; later daily tasks remain unavailable and the optional Redux sentence is truncated.
+
+Saved docs/reviewer-guidelines.md and updated the linked docs/startup instruction. Code gaps are documented, not fixed: current error red #DC2626 vs required #B91C1C; Inspection type under models vs required src/types; PAGE_* defaults vs named ROUTES/InspectionsTab; list directly in tabs/form in root vs required nested Inspections stack. Gallery multi-select, FlashList grouping, token-injecting Axios, Android emulator/phone testing and optional extras are explicitly recorded. Current progress is 0/9 complete; historical static passes do not count as runtime acceptance.
+
+Documentation review source fingerprint (SHA-256; all must remain unchanged during this task):
+
+```text
+f803ac724bb68ffd8f015e761723c3f77eb19ae09ac54a5bb0b684b02bb3223c  App.tsx
+4096710f654d99f20b9556d3be5262bca7616a28ea1c4008d61714799a5bf9d7  package.json
+3bd4a2289bb19ce9ff62c6f99abdd5f28eb201247516140c7f90afe113a8369f  src/models/Inspection.ts
+23d751f9efa304addbd3b729cbcd523955666f9ea19419ae13f085f52ad85664  src/preference/ConfigSettings.ts
+f3a26e841357d5ff11fd1997f9c1d9c38a8a1902725b5a803da003d2e70cbaff  src/preference/StaticVariables.ts
+82d0e1227c33b8b85f774c0b37ad12e576fc4909e51e7326dfddedc9478ff300  src/services/Navigation/types.ts
+ec24e4fdcac58335e947c11f37ba42e16074cadfe5e38b9bf9f51f85b7a72f78  src/theme/theme.ts
+```
+
+Documentation checks passed: all local Markdown links resolve; all nine must-have rows and six mockup links are present; file endings and trailing whitespace are clean; git diff --check passes. Fingerprints confirm App.tsx, package.json and every current src TypeScript file are unchanged. No code tests/build/device runs, package installs, commits or pushes were performed for this documentation-only task.

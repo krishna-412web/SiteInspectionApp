@@ -1,6 +1,6 @@
 # Site Inspection app — Day 22 setup
 
-Task dates as supplied: starts Tuesday 15 December (Day 22); final demo Friday 8 January (Day 40). Current scope: plan, folders, shared theme, Inspection type and sketches. The full app is the later goal; this setup leaves the CLI sample screen intact.
+Current reviewer dates: starts Tuesday 15 December 2026 (Day 22); finish before Wednesday 6 January 2027, with the final demo/submission on Wednesday 6 January (Day 38). This supersedes the earlier Friday 8 January / Day 40 date. Read [reviewer-guidelines.md](reviewer-guidelines.md) for the current rules, nine must-haves and setup differences. Current scope: plan, folders, shared theme, Inspection type and sketches. The full app is the later goal; this setup leaves the CLI sample screen intact.
 
 ## Folder structure
 
@@ -58,7 +58,7 @@ Import `theme` from `src/theme/theme.ts`, using the filename required by the Day
 | accentSurface | `#DBEAFE` | Selected choices, avatar and empty-state icon surface |
 | green / greenPill | `#15803D` / `#DCFCE7` | Submitted count/badge |
 | amber / amberPill | `#B45309` / `#FEF3C7` | In-progress count/badge |
-| danger | `#DC2626` | Invalid fields, login error and read failure |
+| danger | Current `#DC2626`; required `#B91C1C` | Invalid fields, login error and read failure; source alignment pending |
 | dangerSurface / dangerBorder | `#FEE2E2` / `#FCA5A5` | Error banner fill and border |
 | photoPlaceholder | `#CBD5E1` | Photo placeholder tiles |
 | disabledSurface | `#F3F4F6` | Read-only input surface |
@@ -75,6 +75,7 @@ The supplied images are saved as references:
 - [Inspection list: loaded, empty and unreadable](mockups/03-inspection-list.png)
 - [Checklist: new, draft, validation and blocked camera](mockups/04-checklist-form.png)
 - [Checklist: blocked camera, edit submitted and preview](mockups/05-checklist-modes.png)
+- [Profile: signed-in user, app information and logout](mockups/06-profile.png)
 
 ```text
 Login                         Home
@@ -99,7 +100,34 @@ SUBMITTED                     Is the site safe? [Yes] [No]
 
 List empty: document icon, No inspections yet, explanatory copy and Start your first inspection. Read failure: red error icon, explanation and Try again; never present corrupt data as successful empty storage. Blocked camera: modal with Not now/Open settings; picking from the gallery remains available. In preview, hide add/remove photo controls and disable editable fields.
 
-A Profile mockup was not supplied. Do not invent its detailed layout in this milestone; the final task needs saved user information and logout behavior. Exact must-have definitions m1…m9 and later daily tasks were not supplied; the screenshots' ID tags alone do not define them.
+The Profile mockup was supplied in a follow-up and is now saved above. Its third-tab route is `ProfileTab`, using AuthContext. The nine must-haves were subsequently supplied and are recorded in [reviewer-guidelines.md](reviewer-guidelines.md); later daily tasks have not been supplied.
+
+### Profile mockup review
+
+```text
+Profile
+[initials avatar]  <firstName lastName>
+                  <email>
+APP
+[Version                         <app version>]
+[Log in with                     dummyjson.com]
+[                  Log out                    ]
+[Home]              [Inspections]     [Profile]
+```
+
+Use the authenticated user's name/email and derive avatar initials from that name. The mockup does not request an editable profile photo or extra camera/gallery controls. The app-info rows show version and login provider. `1.0.0` is mockup sample content; package.json currently declares `0.0.1`. Resolve the version from maintained app metadata during screen implementation rather than hardcoding the sample or changing the app version for this mockup.
+
+The existing `src/modules/Profile/` folder is sufficient; add its `index.tsx` and `style.ts` when implementing the screen. Reuse the reserved Context, Navigation and Token boundaries for shared user state, the tab and logout. No additional folder, placeholder screen, user model, dependency or palette token is needed for this reference update. The existing route constant now uses `ProfileTab`, matching the supplied mockup, and its computed tab type follows that value.
+
+| Profile element | Existing theme tokens |
+| --- | --- |
+| Screen and cards | `background`, `card`, `border`, `radius.card` |
+| Name, labels and supporting values | `text`, `mutedText`, existing font sizes |
+| Initials avatar and selected Profile tab | `accentSurface`, `primary`, `radius.round` |
+| Outlined Log out action | `danger` for text/icon/border, `card` for surface |
+| Row spacing and interactive targets | Existing `spacing` values and `size.touchTarget` |
+
+Logout must preserve per-user inspections and their photos. The mockup documents the intended layout; no Profile runtime UI or logout behavior is implemented by saving it.
 
 ## Data and route contracts
 
@@ -112,7 +140,7 @@ The supplied `Inspection` is defined without changing its field types in `src/mo
 | Preview's Edit | `{ mode: 'edit', id }` | Local editable copy of submitted record | Save changes |
 | Submitted row | `{ mode: 'preview', id }` | Fully read only | Edit |
 
-`ChecklistFormParams` requires `id` for draft/edit/preview and allows new without it. It is a discriminated TypeScript union; runtime validation of restored records/route IDs still belongs to the future feature. `MainTabs` currently takes no nested-route params; add the installed navigation library's typed nesting if later navigation needs it.
+The following describes the current foundation, not completed navigation; the reviewer requires a stack inside `InspectionsTab` (see reviewer-guidelines.md). `ChecklistFormParams` requires `id` for draft/edit/preview and allows new without it. It is a discriminated TypeScript union; runtime validation of restored records/route IDs still belongs to the future feature. `MainTabs` currently takes no nested-route params; add the installed navigation library's typed nesting if later navigation needs it.
 
 Save as draft and Save changes do not enforce required fields. Only Submit checks trimmed site, `safe !== null`, and one or more photos. An explicit No (`false`) is valid. A draft save/submit updates the same ID, not a copy. Keep createdAt unchanged and set updatedAt on each save. First Submit sets submittedAt; later edits preserve it and keep status submitted. Leaving edit without Save changes preserves saved values and photos.
 
@@ -121,7 +149,7 @@ Save as draft and Save changes do not enforce required fields. Only Submit check
 - DummyJSON authentication is the only required remote persistence-related operation: supplied contract is POST `https://dummyjson.com/auth/login` with username/password, HTTP 400 for wrong details, user fields and accessToken on success. Test users supplied: `emilys / emilyspass`, `michaelw / michaelwpass`. No live authentication request was made during setup.
 - Keep accessToken only in Keychain under `KEYCHAIN_SERVICE`. Never save password or token in MMKV.
 - Save only the non-secret logged-in user fields in MMKV under `STORAGE_KEY_USER`; use the ID for per-user data. Bootstrap must restore session before showing the appropriate screen tree.
-- Store inspection JSON at `${StaticVariables.STORAGE_KEY_INSPECTIONS}:${user.id}` (for example `inspections:1`). Never use the shared prefix alone for all users.
+- Store inspection JSON at `${StaticVariables.STORAGE_KEY_INSPECTIONS}.${user.id}` (for example `inspections.1`, following the reviewer's example). Never use the shared prefix alone for all users.
 - Shared inspection state must feed Home and the list; two independent hook instances must not create inconsistent lists.
 - Copy camera/gallery files into persistent app documents; save their paths in the inspection. Respect user/record ownership on reads and file cleanup.
 - Logout clears session credentials and the current-user pointer, while preserving all users' inspection lists and photo files. Clearing app data/uninstall is different from logout and is not durable backup.
@@ -145,3 +173,11 @@ Verification completed 16 December 2026 against this setup:
 | Android/iOS builds, device checks, API requests and Jest | NOT RUN; no runtime feature was implemented |
 
 Branch: `feature/day22-setup`. The setup was committed and published as `dfb0254`. [PR #1](https://github.com/krishna-412web/SiteInspectionApp/pull/1) targets `main` and awaits teammate review. The theme was intentionally renamed to `src/theme/theme.ts` to match the task. This documentation correction updates the earlier path references; no application code changes. Before building feature screens, validate navigation/dependency setup and use a feature PR with teammate review.
+
+Profile reference follow-up: added `06-profile.png`, reviewed all six mockup links, reused existing folders/theme, and aligned `PAGE_PROFILE` with `ProfileTab`. The original verification table above describes the initial setup; follow-up verification is recorded in `plans/day22/research.md`.
+
+## Latest reviewer reconciliation — documentation only
+
+The current folder tree and types above describe what is on disk. The reviewer now requires Inspection/FormMode under `src/types`, a named ROUTES object with InspectionsTab, an Inspections stack owning InspectionList/ChecklistForm, and error red #B91C1C. Those code changes remain pending. Screen padding 16, card radius 12, button height/radius 48/12 and all tap targets at least 48 × 48 must be enforced as screens are built. The tab bar is visible only on Home, Inspection list and Profile.
+
+FlashList with two status groups, gallery multi-select and a shared Axios client adding the token are explicit must-haves. Emulator and own-phone verification are required. Upload and Redux Toolkit persistence remain optional after all nine must-haves work. The authoritative requirements/progress table is in reviewer-guidelines.md; this refresh changes docs only and does not mark any runtime feature complete.
