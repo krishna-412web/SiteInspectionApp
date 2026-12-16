@@ -8,7 +8,7 @@ SiteInspectionApp starts at commit 3e67032 with the CLI starter and React Native
 
 1. Review relevant docs/source/history of all three reference apps without modifying them.
 2. Save docs/memory.md with evidence, practiced concepts, code ownership, reuse and differences from the final task; add AGENTS.md so future work reads it first.
-3. Add src/theme/Colors.ts following Coffee's theme shape and SiteCheck-inspired mockup palette. Add preference constants/config.
+3. Add src/theme/theme.ts following Coffee's theme shape and SiteCheck-inspired mockup palette. Add preference constants/config.
 4. Add src/models/Inspection.ts with the exact supplied fields and src/services/Navigation/types.ts with form-mode/ID contracts.
 5. Reserve only needed Coffee-style handler/service/module folders with .gitkeep. Keep starter App, dependencies and native configuration unchanged.
 6. Save the five supplied mockups and docs/day22-setup.md with folder map, wireframes, palette, final rules and remaining work.
@@ -16,7 +16,7 @@ SiteInspectionApp starts at commit 3e67032 with the CLI starter and React Native
 
 ## File scope and reuse
 
-New paths only: AGENTS.md; docs/memory.md; docs/day22-setup.md; docs/mockups/*.png; these three planning artifacts; src/theme/Colors.ts; src/preference/{StaticVariables,ConfigSettings}.ts; src/models/Inspection.ts; src/services/Navigation/types.ts; .gitkeep in reserved folders. No existing function/caller changes; no new runtime functions. No database, environment, API implementation, UI implementation, native permission, package or data migration changes.
+New paths only: AGENTS.md; docs/memory.md; docs/day22-setup.md; docs/mockups/*.png; these three planning artifacts; src/theme/theme.ts; src/preference/{StaticVariables,ConfigSettings}.ts; src/models/Inspection.ts; src/services/Navigation/types.ts; .gitkeep in reserved folders. No existing function/caller changes; no new runtime functions. No database, environment, API implementation, UI implementation, native permission, package or data migration changes.
 
 ## Acceptance
 

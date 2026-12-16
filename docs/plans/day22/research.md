@@ -47,3 +47,9 @@ Final setup source fingerprint captured 2026-12-16T09:41:36.516149+05:30 (SHA-25
 82d0e1227c33b8b85f774c0b37ad12e576fc4909e51e7326dfddedc9478ff300  src/services/Navigation/types.ts
 ec24e4fdcac58335e947c11f37ba42e16074cadfe5e38b9bf9f51f85b7a72f78  src/theme/Colors.ts
 ```
+
+## Follow-up: task-required theme filename
+
+The user intentionally renamed `src/theme/Colors.ts` to `src/theme/theme.ts` before committing and publishing `dfb0254`. The original fingerprints above preserve their capture-time paths. The theme content hash is unchanged: `ec24e4fdcac58335e947c11f37ba42e16074cadfe5e38b9bf9f51f85b7a72f78`. Current app instructions, setup notes, memory and plan now use `theme.ts`; CoffeeApp references retain its actual `Colors.ts` filename.
+
+The setup-time remote/commit status above is historical. The branch is now published, and [PR #1](https://github.com/krishna-412web/SiteInspectionApp/pull/1) targets `main`. This follow-up changes documentation only. Verification: theme file exists, its content matches the recorded fingerprint, and documentation diff/whitespace were checked. No runtime tests were rerun for this documentation correction.

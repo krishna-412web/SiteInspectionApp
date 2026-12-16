@@ -173,11 +173,13 @@ Do not copy old passing counts into a new result. For SiteInspectionApp, see `da
 ## 5. Day 22 foundation and reading order
 
 1. `docs/day22-setup.md`: supplied requirements, folder map, palette, sketches and current scope.
-2. `src/theme/Colors.ts`: Coffee's named theme shape with SiteCheck-inspired final-project colors and compact card/input radii.
+2. `src/theme/theme.ts`: the task-required filename, using Coffee's named theme shape with SiteCheck-inspired final-project colors and compact card/input radii.
 3. `src/preference/{StaticVariables,ConfigSettings}.ts`: routes, storage names, Keychain service and DummyJSON base URL.
 4. `src/models/Inspection.ts`: the supplied Inspection and FormMode contracts.
 5. `src/services/Navigation/types.ts`: typed tabs/root and a discriminated form route requiring ID outside new mode.
 6. `docs/mockups/`: the five supplied reference screenshots. These are mockups, not screenshots of implemented screens.
+
+The theme was intentionally renamed to `theme.ts` to match the Day 22 task. CoffeeApp still uses `Colors.ts`; references in its learning history above describe that project.
 
 Reserved module/handler/service folders use `.gitkeep` until their feature is implemented. The CLI starter App remains unchanged. No navigation/auth/storage/photo dependency has been installed by this task. Do not say that a reserved folder implements its feature.
 

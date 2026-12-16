@@ -39,14 +39,14 @@ SiteInspectionApp/
     │   └── Navigation/
     │       └── types.ts            route contracts, no navigator yet
     └── theme/
-        └── Colors.ts              named theme export, CoffeeApp convention
+        └── theme.ts               named theme export, Day 22 filename
 ```
 
 Feature modules will use `index.tsx`, `style.ts` and local `components/`, `hooks/`, `types.ts` only as needed. Reserved folders have `.gitkeep` so Git retains them; they contain no stub implementations. No drawer, food/coffee screens or unused data files are copied.
 
 ## Theme reuse and palette
 
-Import `theme` from `src/theme/Colors.ts`, just as CoffeeApp does. Despite its filename it contains colors, spacing, fonts, radius and touch-target size. Reuse Coffee's object shape and spacing/font scale; adapt SiteCheck's existing blue/grey colors and compact 12-point radii to the supplied mockups. Do not introduce a duplicate theme.ts.
+Import `theme` from `src/theme/theme.ts`, using the filename required by the Day 22 task. It keeps CoffeeApp's named theme export and contains colors, spacing, fonts, radius and touch-target size. Reuse Coffee's object shape and spacing/font scale; adapt SiteCheck's existing blue/grey colors and compact 12-point radii to the supplied mockups. Keep a single theme file; do not add a duplicate `Colors.ts`.
 
 | Token | Value | Intended mockup use |
 | --- | --- | --- |
@@ -131,7 +131,7 @@ These are contracts for later work, not implemented storage/auth/photo handlers.
 
 ## Day 22 completion and verification
 
-Added reference memory, startup reading instruction, folder skeleton, shared theme, constants/config, Inspection/FormMode and route types. Saved mockups and text sketches. No runtime screen, API call, persistence, package install, lockfile/native edit, commit or PR is part of this setup.
+Added reference memory, startup reading instruction, folder skeleton, shared theme, constants/config, Inspection/FormMode and route types. Saved mockups and text sketches. No runtime screen, API call, persistence, package install or lockfile/native edit is part of this setup.
 
 Verification completed 16 December 2026 against this setup:
 
@@ -144,4 +144,4 @@ Verification completed 16 December 2026 against this setup:
 | Reference source fingerprints and unchanged tracked starter/config files | PASS |
 | Android/iOS builds, device checks, API requests and Jest | NOT RUN; no runtime feature was implemented |
 
-Branch: `feature/day22-setup`. No Git remote is configured, so no PR can be opened from this checkout yet. No commit or push was made. Before building feature screens, validate navigation/dependency setup and use a feature PR with teammate review.
+Branch: `feature/day22-setup`. The setup was committed and published as `dfb0254`. [PR #1](https://github.com/krishna-412web/SiteInspectionApp/pull/1) targets `main` and awaits teammate review. The theme was intentionally renamed to `src/theme/theme.ts` to match the task. This documentation correction updates the earlier path references; no application code changes. Before building feature screens, validate navigation/dependency setup and use a feature PR with teammate review.
