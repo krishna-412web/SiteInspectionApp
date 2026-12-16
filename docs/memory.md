@@ -1,0 +1,190 @@
+# React Native learning memory: SiteCheck → NotesApp → CoffeeApp → SiteInspectionApp
+
+Reviewed 16 December 2026. Read this at the start of every SiteInspectionApp task, then verify the relevant source. This file is a reference, not a claim that future features already work.
+
+## Projects and evidence
+
+Windows root: `E:/Android/Projects/`; WSL root: `/mnt/e/Android/Projects/`.
+
+| Project | Reviewed revision | What it teaches |
+| --- | --- | --- |
+| SiteCheck | `main`, `556b3d2` | Static inspection dashboard, core components, layouts, lists and theme |
+| NotesApp | `main`, `6969139` | Local CRUD, controlled forms, modes, search, Undo, refs and custom hooks |
+| CoffeeApp | `week4/keep-photo`, `1c12996` | Week 4 folders, navigation, API, storage, auth, large lists and photos |
+| SiteInspectionApp | Initially `main`, `3e67032` | React Native CLI starter; Day 22 foundation added in this task |
+
+The first three projects were read as references and left unchanged. CoffeeApp already had an untracked `docs/notesapp-coffeeapp-learning-journey.html`; it was reviewed and preserved. Git history and code were consulted; no PR comparison base was supplied, so this is a source-and-recent-history review, not a full historical PR audit.
+
+Evidence paths below are relative to each named project. Existing guides sometimes describe earlier implementations or old test runs. Current source wins when they differ. Their saved test results do not verify SiteInspectionApp.
+
+## 1. SiteCheck: build the screen with core React Native
+
+Read `App.tsx`, `Styles.ts` and `Theme.ts`. No feature docs directory was found; README is the CLI guide.
+
+- A function component returns JSX. `View` groups layout, `Text` displays text, `TextInput` accepts input, `Image` displays a remote photo, and `Pressable`/`Button` expose actions.
+- Flexbox uses `flexDirection`, `alignItems`, `justifyContent`, `gap` and `flex` to arrange header, stats, rows and buttons. Styling is a JavaScript object passed through `style`.
+- `StyleSheet.create` keeps styles outside JSX. The named `theme` export centralizes palette, spacing, fonts, radii and sizes; `as const` keeps literal values narrow in TypeScript.
+- Arrays contain the static stats and inspection data. `FlatList` receives `data`, `renderItem` and stable `keyExtractor` values rather than writing each card by hand.
+- A horizontal stats list scrolls sideways. A separator component spaces inspection rows. `ListHeaderComponent` and `ListFooterComponent` compose content around a list.
+- `useWindowDimensions` provides the current width. Stat card width is derived from screen width minus padding and gaps, divided by three.
+- `SafeAreaProvider` and `SafeAreaView` account for system areas; `StatusBar` controls icon contrast.
+- Remote images have explicit layout dimensions and `resizeMode="cover"`; rounded clipping uses `overflow: 'hidden'`.
+- Press state styles and accessibility roles/labels improve buttons. Keyboard list props keep taps usable while typing.
+
+**What was not built:** there is no real search state, login, persistence, inspection submission or camera flow. The CTA logs a message. This is a visual exercise with static data. Its nested vertical-list arrangement is historical practice, not a required architecture for the final list.
+
+**Reuse:** blue/grey palette, white cards, green/amber status colors, shared tokens, row layout, safe areas and stable list IDs. Real final-project counts must come from saved records, not the example arrays.
+
+## 2. NotesApp: saved data, temporary drafts and reusable components
+
+Read `src/screens/NotesScreen/NotesScreen.tsx`, `src/hooks/useNotes.ts`, `src/components/{NoteCard,NoteEditor,NoteModal,UndoBanner}/` and `src/Themes/theme.ts`.
+
+### Components, props and callbacks
+
+`NotesScreen` calls `useNotes()` once, renders the collection and owns modal UI state. `NoteCard` displays a note and calls `onOpen`, `onEdit` or `onDelete`. The row does not own the saved list. `NoteEditor` receives a note, edit flag, input ref and Save/Cancel callbacks; its draft fields stay local.
+
+Props flow down; callbacks send the user's action up to the owner. TypeScript types describe the note, props and callback arguments. Optional values use `?.` and `??` for safe access and defaults.
+
+### State and immutable CRUD
+
+`useState` holds the full notes array, search text and pending deletion. Functional setters read the latest array:
+
+- Add: `[...current, newNote]` appends without mutating state.
+- Edit: `current.map(...)` replaces only the matching ID and preserves identity.
+- Delete: `current.filter(...)` removes the selected ID.
+- Undo: copy the current array and `splice` the deleted note back at its saved index.
+
+ID allocation reserves the pending deleted ID so adding during Undo cannot collide with restoration. Do not reuse this ascending-number algorithm blindly: Inspection IDs are strings generated on the phone.
+
+### Controlled inputs, validation and draft ownership
+
+`value` and `onChangeText` connect each input to component state. Editor and hook reject blank trimmed title/description. Saving returns a boolean; the screen closes the modal after an accepted save. Invalid input stays open with an error. Cancel discards the editor draft without changing saved notes.
+
+The final inspection form deliberately has different validation: **only Submit checks required fields**. Save as draft and Save changes must allow incomplete values. Reuse the ownership pattern, not NotesApp's save validation rule.
+
+### One modal with modes
+
+`NoteModalState` uses `add | view | edit | delete`. One Modal swaps content rather than stacking dialogs. View uses `editable={false}`. `key={mode}` resets the editor when modes change. Delete cancellation can return to View using `returnTo`. Android modal Back calls `onRequestClose`.
+
+The earliest 20 November design described pinning and separate detail screens. It is superseded by the 23 November single-screen design and current code: do not rebuild pinning or extra screens from the historical document.
+
+### Derived search, effects and refs
+
+Search trims and lowercases the query, then derives a filtered list from the full array. It matches titles only; count still uses the full collection. No results and no notes are different states. Editing/deleting uses the original collection, never a filtered index.
+
+The four-second Undo effect returns `clearTimeout` cleanup. `useRef` stores the input instance and timer without triggering rendering. On modal show, Add waits 600 ms to focus the title; unmount cancels pending focus. The latest design says successful Save closes the modal; an older keep-open description is superseded.
+
+`KeyboardAvoidingView`, scrolling, keyboard dismissal, accessible labels/live messages, wrapping card actions and minimum touch targets keep forms usable on narrow screens and larger fonts.
+
+**Limit:** standalone NotesApp is in-memory only. Unmounting its owner or ending the process loses data. Calling a custom hook twice creates two independent states; a hook is not automatically shared state.
+
+**Docs:** `docs/superpowers/specs/2026-11-23-single-screen-notes-design.md` and `2026-11-27-use-notes-and-input-focus-design.md` explain the current decisions; the 20 November spec is historical.
+
+## 3. CoffeeApp: organize the same ideas by responsibility
+
+| Folder | Actual examples | Responsibility |
+| --- | --- | --- |
+| `src/preference/` | `StaticVariables.ts`, `ConfigSettings.ts` | Route/storage/service constants and API config |
+| `src/handler/` | `Storage`, `Token`, `Permission`, `Photo` | Small native/storage boundaries |
+| `src/services/` | `Api`, `Context`, `Navigation` | HTTP, shared session and screen tree |
+| `src/modules/` | `Login`, `Home`, `Notes`, `FoodMenu`, `Profile` | Feature UI, `index.tsx`, `style.ts`, local components/hooks/types |
+| `src/components/` | `Navigation/MenuButton`, `HeaderTitle` | Components genuinely shared between features |
+| `src/models/` | `data/drinks.ts`, `data/offers.ts` | Shared domain data |
+| `src/theme/` | `Colors.ts` | Whole exported theme, despite the filename |
+
+`App.tsx` delegates to navigation. Screen-specific logic stays in its module. Import native/HTTP libraries through their owner rather than repeating setup in every screen. Avoid copying unused CoffeeApp screens, static drinks, drawer or recipe behavior into the final app.
+
+### Typed navigation: stack, tabs and drawer
+
+Read `src/services/Navigation/{index,RootStack,TabStack,DrawerStack}.tsx` and `types.ts`.
+
+One NavigationContainer owns navigation state. Native stack pushes screens; Back pops. Tabs switch primary sections; drawer supplies secondary destinations. Their nesting decides which header/tab bar stays visible. CoffeeApp puts detail screens above the drawer/tabs in RootStack, so they cover the tabs naturally.
+
+`StaticVariables` contains route literals with `as const`. Param lists use computed keys; `useNavigation<...>` and `useRoute<RouteProp<...>>` check calls at compile time. Coffee routes pass `drinkId`; recipe routes pass `recipeId`. Detail reads current data by ID, handles missing records and may update its native header. Passing the ID avoids a stale duplicate of an entire record in route params.
+
+Earlier Notes lost state when popped from the stack because its owner unmounted. MMKV later restored it on remount. Navigation alone does not persist data.
+
+**Final adaptation:** Home, InspectionList and Profile tabs; one ChecklistForm with `{ mode: 'new' }` or `{ mode: 'draft' | 'edit' | 'preview', id }`. No drawer requirement was supplied. Day 22 defines route contracts only; navigators are not implemented yet.
+
+### API and async operations
+
+Read `src/services/Api/index.ts`, `types.ts`, `preference/ConfigSettings.ts`, `modules/FoodMenu/hooks/useRecipes.ts` and `modules/RecipeDetail/index.tsx`.
+
+One `axios.create` client sets `baseURL` and a 10-second timeout. Wrappers perform GET recipe list, GET detail, POST simulated addition and POST auth login. Screens/hooks call the wrappers and keep response data in React state. `async`/`await` with try/catch/finally owns success, error and loading completion. HTTP 400 identifies rejected login; 404 identifies missing detail. Network failure needs a different user message from invalid credentials.
+
+Types describe expected response fields but do not validate arbitrary JSON at runtime. Login checks that `accessToken` is a non-empty string. Recipe POST replies are local additions, not durable backend records.
+
+Historical API docs show a first-page-only FlatList. Current source uses paginated FlashList; current `getRecipes` also includes a diagnostic `delay: 5000` even though an older photo guide describes removing a delay. Neither behavior belongs in final inspections, which are local.
+
+### Request ownership, refs and lists
+
+`useRecipes` separates initial loading, refresh, load-more and add state/errors. A synchronous busy ref blocks repeated actions before React can rerender. A request ID and mounted ref prevent late replies updating the wrong lifecycle. `useCallback` stabilizes loader callbacks used by effects. Cleanup invalidates pending work; these guards do not physically cancel HTTP requests.
+
+Pagination follows the **server offset**, not the displayed row count: locally added rows are not server pages. `listKey` separates server IDs from local addition keys. FlashList renders rows; RefreshControl supplies the native top refresh indicator and a footer spinner handles more pages. Ionicons supplies named focused/unfocused tab and drawer icons.
+
+Reuse appropriate loading/error/empty/retry and request-lock concepts, not server pagination for a small local inspection list.
+
+### MMKV: ordinary app data
+
+`src/handler/Storage/index.ts` exports one `createMMKV()` instance. Coffee `useNotes` lazily reads a JSON string and checks the decoded array and fields. An effect serializes changed notes with `JSON.stringify`; an initial reference avoids writing the restored initial value straight back. Corrupt notes fall back to a visible empty collection; writes report an error.
+
+**Important difference:** final inspections have an explicit unreadable-storage state with Retry. Do not silently turn corruption into an empty list and then overwrite it. Coffee's `notes` key is global. The final key must include the authenticated ID, using the central prefix: `${StaticVariables.STORAGE_KEY_INSPECTIONS}:${user.id}`. This convention is documented; the storage handler is not implemented on Day 22.
+
+### Keychain, auth context and conditional screen trees
+
+Read `handler/Token/index.ts`, `services/Context/AuthContext.tsx`, `modules/Login/index.tsx`, `modules/Profile/index.tsx` and RootStack.
+
+Token handler wraps `setGenericPassword`, `getGenericPassword` and `resetGenericPassword` using a named service. Login keeps the password temporary, validates missing fields, calls DummyJSON, securely saves the token, then updates context. Failed secure saving must not open the authenticated tree. `AuthProvider` restores Keychain with a startup loading state and exposes `useAuth`, `signIn` and `signOut`. RootStack renders Login or the authenticated screens from context. Logout clears Keychain before signing out; failure leaves the current session visible with an error.
+
+**Important difference:** Coffee's LoginResponse contains only `accessToken`; its profile name/email are static sample values and its context is token-based. The final app must retain `id, username, email, firstName, lastName, image` as a separate MMKV user object. Never serialize the complete login response into MMKV: it can include tokens. Namespace inspection data by the saved user ID and never clear it on logout. Token stays in Keychain only.
+
+Restoration consistency and token-expiry behavior need handling during the authentication feature; Day 22 does not pretend they are solved.
+
+### Camera, gallery and persistent files
+
+Read `handler/Permission/index.ts`, `handler/Photo/index.ts` and `modules/Profile/components/ProfilePhoto.tsx`.
+
+`askCameraPermission` checks Android CAMERA and requests when denied. Blocked access offers `openAppSettings`; gallery remains another option. `launchCamera`/`launchImageLibrary` return cancel/error/assets states. The component uses busy/mounted refs, loading state and user-facing failures; cancellation does not replace the existing image.
+
+A temporary picker URI is not a durable photo. `savePhoto` copies into DocumentDirectoryPath with a unique name. MMKV stores that path, not image bytes. Restore checks `exists` before displaying `file://...`. `updatePhoto` keeps the old file until the replacement copy and storage update succeed; it rolls back failed updates and removes new orphaned copies. Delete removes app-owned copies, not the original gallery image. Native packages/permissions need a rebuild, not just a Metro reload.
+
+**Important difference:** Coffee stores one profile photo under a global key and deletes the old image on replacement. Inspections need `photos: string[]`, append/remove controls and a horizontal strip. Do not copy the single-photo replacement lifecycle: cancelling an edit must preserve all submitted photos. Delete obsolete app-owned files only when they are no longer needed by saved records. Logout never deletes inspection photos.
+
+### Testing practiced and its limits
+
+The projects have Jest suites for UI/hook behavior. Coffee adds API/auth/token, pagination, permission and photo tests with native mocks. TypeScript checks types; ESLint checks source rules; formatting and diff checks catch style/whitespace. Saved Android checklists and reports distinguish native behavior from JS tests. A mock cannot establish actual camera permission, file survival, keyboard or native navigation behavior.
+
+Do not copy old passing counts into a new result. For SiteInspectionApp, see `day22-setup.md` for checks actually run for this setup. No final-project runtime feature is verified just because its source pattern worked in CoffeeApp.
+
+## 4. Final-project contract: keep this different from historical practice
+
+- No custom server, json-server or db.json. DummyJSON authenticates; inspections live on the phone.
+- MMKV holds the logged-in user and a separate inspection list for each user. Keychain holds the token. Passwords are not persisted.
+- Logging out keeps each user's drafts, submitted records and app-owned photo files. Logging back in restores that user's data.
+- `safe` is `boolean | null`: `false` is a valid No answer, so required validation must check `safe === null`, not `!safe`.
+- New starts blank. Draft opens exactly as last saved. Both allow Save as draft and Submit.
+- Only Submit validates nonblank site, a Yes/No selection and at least one photo. Save as draft and Save changes never enforce these required fields.
+- Saving/submitting a draft updates its existing ID. Every save updates `updatedAt`, creation time stays unchanged, and `submittedAt` is set only on first Submit.
+- Edit submitted allows Save changes, keeps Submitted and preserves the first submittedAt. Unsaved edits must not mutate the saved record or its photo array/files.
+- Preview disables text and Yes/No, hides photo add/remove controls, and offers Edit.
+- Empty collection and read failure are separate states. Home derives counts/recent rows from the same saved inspection owner used by the list.
+- One feature branch and PR per feature, reviewed by a teammate. Do not invent missing daily tasks or must-have IDs: only Day 22 and the supplied behavior/mockups were provided.
+
+## 5. Day 22 foundation and reading order
+
+1. `docs/day22-setup.md`: supplied requirements, folder map, palette, sketches and current scope.
+2. `src/theme/theme.ts`: the task-required filename, using Coffee's named theme shape with SiteCheck-inspired final-project colors and compact card/input radii.
+3. `src/preference/{StaticVariables,ConfigSettings}.ts`: routes, storage names, Keychain service and DummyJSON base URL.
+4. `src/models/Inspection.ts`: the supplied Inspection and FormMode contracts.
+5. `src/services/Navigation/types.ts`: typed tabs/root and a discriminated form route requiring ID outside new mode.
+6. `docs/mockups/`: the five supplied reference screenshots. These are mockups, not screenshots of implemented screens.
+
+The theme was intentionally renamed to `theme.ts` to match the Day 22 task. CoffeeApp still uses `Colors.ts`; references in its learning history above describe that project.
+
+Reserved module/handler/service folders use `.gitkeep` until their feature is implemented. The CLI starter App remains unchanged. No navigation/auth/storage/photo dependency has been installed by this task. Do not say that a reserved folder implements its feature.
+
+## 6. Focused guides to revisit
+
+In CoffeeApp `docs/`: `day11-12.md`, `bottom-tabs.md`, `root-stack-drawer.md`, `notes-sync-and-coffee-ui.md`, `food-menu.md`, `api-and-axios-guide.html`, `day17-storage-login-guide.html`, `day18-lists-and-icons-guide.html`, `day19-profile-photo-learning-guide.html`, `day20-keep-photo-learning-guide.html`, `notesapp-coffeeapp-learning-journey.html` and `manual-test-plan.md`.
+
+Use these to explain what/how/why, then trace current code. Check the guide's revision and verification date before repeating its claims. Update this memory after each implemented final-project feature, recording what changed, what was reused, and what was actually checked.
