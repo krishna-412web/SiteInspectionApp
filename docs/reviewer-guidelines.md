@@ -1,0 +1,165 @@
+# Reviewer guidelines — Site Inspection final project
+
+Recorded 16 December 2026 from the reviewer's introduction, Start here, screen rules, must-have checklist and final-project text pasted by the user. This is the current requirements reference. The latest explicit deadline and instructions supersede earlier task summaries. These are supplied requirements, not a claim that the app implements them or that APIs were exercised.
+
+## Deadline and scope
+
+Start: Tuesday 15 December 2026, Day 22. Finish before Wednesday 6 January 2027. Wednesday 6 January, Day 38, is the final demo and last submission day; nothing is planned after it. This replaces the earlier Friday 8 January / Day 40 date.
+
+Each trainee builds their own Android-only app. At the demo, expect one small live change to demonstrate understanding. Check every screen on both an Android emulator and the developer's own phone. The mockup's Emily Johnson, Block A and counts are sample content: display the actual authenticated user and locally saved inspections.
+
+The nine must-haves are the minimum. Extras may be added without replacing or breaking any of them, with their own feature branch and reviewed PR. Packages may be installed when needed; this permission does not mean every optional package is necessary. The daily tasks document itself has not been supplied beyond Day 22, so do not invent its later schedule.
+
+## Screen connections and navigation
+
+```text
+Logged out
+  Login
+    └─ successful login → logged-in tabs, initially Home
+
+Logged in: three bottom tabs
+  HomeTab
+  InspectionsTab
+    └─ Inspections stack
+         InspectionList
+           └─ ChecklistForm { mode, id? }
+  ProfileTab
+```
+
+Home's Start new inspection must switch into InspectionsTab and open ChecklistForm in new mode. List New inspection also opens new mode. In-progress rows open draft mode; submitted rows open preview. Preview's Edit opens edit mode. Submit, Save as draft and Save changes return to the inspection list.
+
+The tab bar is visible only on Home, Inspection list and Profile. Hide it on ChecklistForm in every mode and on Login. A nested stack alone does not establish the required visibility: verify the form/tab behavior when implementing navigation. There is one ChecklistForm screen, not four separate screens.
+
+All six public route names live in `src/preference/StaticVariables.ts` as the supplied named object:
+
+```ts
+export const ROUTES = {
+  LOGIN: 'Login',
+  HOME_TAB: 'HomeTab',
+  INSPECTIONS_TAB: 'InspectionsTab',
+  PROFILE_TAB: 'ProfileTab',
+  INSPECTION_LIST: 'InspectionList',
+  CHECKLIST_FORM: 'ChecklistForm',
+} as const;
+```
+
+The reviewer shows `ChecklistForm: { mode: FormMode; id?: string }` inside the Inspections stack param list: new has no ID; draft/edit/preview identify an existing inspection. A stricter discriminated union may enforce that same requirement at compile time; it must not change accepted runtime behavior. The Inspections tab route and its initial list route are distinct.
+
+## Shared layout and theme
+
+Use the week-1 SiteCheck look and reuse `theme.ts`. Colors, text sizes and spacing come from the theme rather than literals scattered through screens.
+
+| Rule | Required value |
+| --- | --- |
+| Error red | `#B91C1C` |
+| Light error red | `#FEE2E2` |
+| Screen padding | 16 |
+| Cards | White, 1 px `#E3E7ED` border, radius 12 |
+| Buttons | Height 48, radius 12 |
+| Every tappable control | At least 48 × 48 |
+
+The supplied six images in `docs/mockups/` cover five screens and their alternate states. The dark surround/phone frames are presentation, not app UI. Profile uses initials/name/email, app-info rows and a red outlined Log out action. Preserve the original mockup references and use real app metadata for the displayed version.
+
+## Data ownership and persistence
+
+No custom server, json-server or db.json. DummyJSON authenticates; inspection persistence belongs to the phone.
+
+| Data | Owner / storage |
+| --- | --- |
+| accessToken | Keychain only; never MMKV |
+| Logged-in user | MMKV; restore it with the session so reopening starts at Home |
+| Inspection list | MMKV, a separate key containing each user's ID; reviewer example `inspections.1` |
+| Photo bytes | Files in the app's own persistent folder |
+| Inspection.photos | Paths to those photo files |
+| Entered password | Temporary input for login; do not persist it |
+
+Logout deletes only the token and saved logged-in user, then shows Login. It must not delete any user's inspection list or photo files. Closing/reopening, logging out/back in and switching users preserve data. Another user on the same phone must never see the previous user's inspections or photos. Use the current user's ID when reading/updating a record as well as when choosing its storage key.
+
+Use `inspections.<userId>` as the documented key convention going forward. The separator is not a separate business rule: the required property is per-user isolation. Earlier notes proposed `inspections:<userId>`; no inspection storage exists yet, so changing the documented convention needs no data migration now.
+
+The shared inspection owner must feed Home and the list consistently. Empty storage and unreadable storage are different states; preserve unreadable data and offer Retry rather than silently overwriting it with an empty list. Saved paths must remain valid after process restart; a temporary picker URI alone is insufficient.
+
+## Types and form behavior
+
+Keep domain types in `src/types` under the SafeTapp/Week 4 layout. The supplied record shape stays:
+
+```ts
+type FormMode = 'new' | 'draft' | 'edit' | 'preview';
+
+type Inspection = {
+  id: string;
+  userId: number;
+  site: string;
+  safe: boolean | null;
+  photos: string[];
+  status: 'draft' | 'submitted';
+  createdAt: string;
+  updatedAt: string;
+  submittedAt?: string;
+};
+```
+
+IDs are generated on the phone, for example String(Date.now()); dates are ISO strings. A draft can be incomplete: empty site, safe null and photos [] are allowed.
+
+| Mode | Entry | Editable | Actions / saving rule |
+| --- | --- | --- | --- |
+| new | Home/list new CTA; no ID | Yes, every field blank | Save as draft, Submit |
+| draft | In-progress row with ID | Yes, exactly as last saved | Save as draft, Submit |
+| edit | Preview's Edit with ID | Yes, local working copy of submitted record | Save changes |
+| preview | Submitted row with ID | No | Edit |
+
+Only Submit checks every required field: a nonblank site, an explicit Yes/No, and at least one photo. No (`false`) is valid; check for null rather than falsiness. Save as draft and Save changes never enforce those required fields.
+
+Save or submit an existing draft by updating the same inspection ID, never by adding a duplicate. Keep createdAt; update updatedAt on every save. Set submittedAt on the first Submit only. Save changes keeps status submitted and preserves the original submittedAt. Leaving without saving leaves the saved inspection and its photos as they were.
+
+Preview uses editable=false for text, disabled Yes/No controls, and no photo add/remove buttons. New/draft represent draft records; edit/preview open submitted records. Do not mutate the stored object/photo array while editing.
+
+## Login and API contract
+
+Supplied login contract: POST `https://dummyjson.com/auth/login` with `{ username, password }`. Success returns id, username, email, firstName, lastName, image and accessToken. Wrong credentials return HTTP 400. Reviewer test users: `emilys / emilyspass` and `michaelw / michaelwpass`; two accounts are needed to verify isolation. Any appropriate DummyJSON test user may be used.
+
+Provide clear credential errors and friendly unreachable/network errors. Use one shared Axios setup that adds the token for applicable authenticated requests. Save the token securely and the non-secret user fields separately; never put the entire token-bearing login response into MMKV. Restore the session before selecting Login/Home. Do not claim a working persistent login from user data alone without the saved token.
+
+No live auth request or library compatibility verification was performed for this documentation review. Verify APIs/package behavior during the corresponding feature work.
+
+## Nine must-haves and current progress
+
+Status at source revision `a7a4078`, reviewed 16 December 2026. The app still renders the CLI starter. The folders, types and theme are preparation; **0/9 are complete**. Historical source checks are not runtime acceptance evidence.
+
+| # | Reviewer acceptance requirement | Current evidence / remaining work |
+| --- | --- | --- |
+| 1 | DummyJSON login, clear errors, Keychain token, persistent session, logout clears only token/user | Not implemented; reserved Login/Token/Context folders and constants only |
+| 2 | Home/Inspections/Profile tabs, stack inside Inspections, central routes | Types/constants partially prepared; InspectionsTab and named ROUTES object/nested stack still needed |
+| 3 | FlashList grouped In progress/Submitted; first photo, site, Safe/Not safe and status; correct row mode | Not implemented; InspectionList folder only; missing safety answer must not be displayed as Not safe |
+| 4 | One ChecklistForm supporting new/draft/edit/preview | FormMode/route contract prepared; form UI and behavior not implemented |
+| 5 | Site, Yes/No, camera/gallery photos with permissions and gallery multi-select; horizontal photos; Submit-only validation | Inspection type prepared; no form, picker, persistent photos or permissions implemented |
+| 6 | Shared Axios client that adds token; friendly unreachable-service errors | API folder/base URL only; Axios client and requests not implemented |
+| 7 | TypeScript only, SafeTapp layout, theme.ts | Foundation partial; Inspection currently under models, required src/types move pending; exact error red pending |
+| 8 | One feature branch/PR per feature, review of every PR, clear commit messages | Day 22 branch and PR #1 exist; teammate review/merge has not been verified; continuing process requirement |
+| 9 | Per-user drafts/submissions/photos survive close/logout/user switches, with strict isolation | Not implemented; storage key names alone do not establish persistence/isolation |
+
+For list rows, Safe/Not safe comes from the saved boolean; incomplete drafts retain an unanswered state. Use FlashList as required, not a substitute list component merely because earlier exercises used FlatList. Gallery must support selecting several images at once. Photos appear in a horizontal row; preview has no mutation controls. Handle blocked camera permission with a settings path and preserve gallery as an alternative.
+
+## Current setup differences to address during implementation
+
+| Requirement | Verified current source | Required follow-up |
+| --- | --- | --- |
+| Error red #B91C1C | theme.colors.danger is #DC2626; dangerSurface already #FEE2E2 | Change danger to the required red when aligning foundation code |
+| Domain type under src/types | Inspection/FormMode in src/models/Inspection.ts | Move the type, update imports/docs, avoid duplicate definitions |
+| Named ROUTES with INSPECTIONS_TAB | Default PAGE_* constants; no InspectionsTab | Adopt reviewer routes and update all actual callers together |
+| Nested Inspections stack | MainTabParamList currently puts InspectionList directly in tabs; ChecklistForm is in RootStackParamList | Put list/form in the Inspections stack and handle tab visibility and Home→new flow |
+| Real runtime UI and persistence | App.tsx still NewAppScreen; feature folders have .gitkeep | Implement and verify through feature branches, using the supplied daily tasks |
+
+This review deliberately edits documentation only. Recording these differences does not authorize an unrequested code migration, dependency installation or full-app implementation.
+
+## Optional work: after every must-have works
+
+Optional upload is not on the nine-item checklist. Submitted records start Waiting to upload; when online, NetInfo triggers POST `https://dummyjson.com/posts/add`, then marks Uploaded. DummyJSON simulates saving; MMKV/files remain the authoritative data. Do not add upload state to the required base record or install NetInfo before this optional feature is chosen and designed.
+
+Redux Toolkit is also optional: the supplied text suggests an inspections slice persisted through redux-persist and MMKV. The final sentence was cut off at “as SafeTapp d”; no missing SafeTapp details were inferred. Neither Redux nor upload is required for Day 22 or to satisfy the must-haves. Each optional feature needs its own branch and reviewed PR.
+
+## Verification handoff
+
+Before marking any must-have done, verify its observable behavior on Android emulator and own phone, with the two supplied users for persistence/isolation. Prioritize login restore/logout, draft round-trip, submit validation including No, same-ID updates, edit cancellation, immutable preview, multiple selected photos, blocked permission, unreadable storage and network errors. Check the tab bar only on the three main screens and Home's jump to a new form in Inspections.
+
+At feature completion, record executed commands/device checks and evidence, update docs/memory.md and this progress table, and keep unexecuted checks clearly marked. Do not replace the reviewer's actual daily tasks with an invented timetable.

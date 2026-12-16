@@ -25,3 +25,7 @@ Memory explains the reviewed concepts and source evidence; future startup instru
 ## Profile reference follow-up
 
 Added `docs/mockups/06-profile.png` and updated setup/memory/research/risk notes with the supplied identity card, app-info rows and logout layout. Existing Profile/Context/Navigation/Token folders and palette cover it; no new UI files or theme tokens are required now. Aligned `src/preference/StaticVariables.ts` PAGE_PROFILE with the mockup's `ProfileTab`; the existing computed tab type follows it without another change. No runtime navigation is implemented yet.
+
+## Reviewer-guideline refresh — documentation only
+
+Reviewed the published foundation at a7a4078 against the supplied introduction, navigation diagram, rules and nine must-haves. Saved the current requirements and progress in docs/reviewer-guidelines.md, updated startup/memory/setup/risk notes, and replaced the old demo date with 6 January 2027 (Day 38). Required code alignment is recorded as pending, not implemented: src/types, named ROUTES/InspectionsTab, nested inspection stack and #B91C1C. All runtime features remain incomplete. No implementation, dependency, commit or push is part of this refresh.

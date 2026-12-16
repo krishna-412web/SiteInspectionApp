@@ -1,6 +1,6 @@
 # React Native learning memory: SiteCheck → NotesApp → CoffeeApp → SiteInspectionApp
 
-Reviewed 16 December 2026. Read this at the start of every SiteInspectionApp task, then verify the relevant source. This file is a reference, not a claim that future features already work.
+Reviewed 16 December 2026. The latest [reviewer guidelines](reviewer-guidelines.md) are the requirements reference; they supersede earlier setup assumptions. Read this at the start of every SiteInspectionApp task, then verify the relevant source. This file is a reference, not a claim that future features already work.
 
 ## Projects and evidence
 
@@ -104,7 +104,7 @@ One NavigationContainer owns navigation state. Native stack pushes screens; Back
 
 Earlier Notes lost state when popped from the stack because its owner unmounted. MMKV later restored it on remount. Navigation alone does not persist data.
 
-**Final adaptation:** Home, InspectionList and Profile tabs; one ChecklistForm with `{ mode: 'new' }` or `{ mode: 'draft' | 'edit' | 'preview', id }`. No drawer requirement was supplied. Day 22 defines route contracts only; navigators are not implemented yet.
+**Final adaptation:** HomeTab, InspectionsTab (with an InspectionList/ChecklistForm stack) and ProfileTab; one ChecklistForm with `{ mode: 'new' }` or `{ mode: 'draft' | 'edit' | 'preview', id }`. No drawer requirement was supplied. Day 22 defines route contracts only; navigators are not implemented yet.
 
 ### API and async operations
 
@@ -128,7 +128,7 @@ Reuse appropriate loading/error/empty/retry and request-lock concepts, not serve
 
 `src/handler/Storage/index.ts` exports one `createMMKV()` instance. Coffee `useNotes` lazily reads a JSON string and checks the decoded array and fields. An effect serializes changed notes with `JSON.stringify`; an initial reference avoids writing the restored initial value straight back. Corrupt notes fall back to a visible empty collection; writes report an error.
 
-**Important difference:** final inspections have an explicit unreadable-storage state with Retry. Do not silently turn corruption into an empty list and then overwrite it. Coffee's `notes` key is global. The final key must include the authenticated ID, using the central prefix: `${StaticVariables.STORAGE_KEY_INSPECTIONS}:${user.id}`. This convention is documented; the storage handler is not implemented on Day 22.
+**Important difference:** final inspections have an explicit unreadable-storage state with Retry. Do not silently turn corruption into an empty list and then overwrite it. Coffee's `notes` key is global. The final key must include the authenticated ID, using the central prefix: `${StaticVariables.STORAGE_KEY_INSPECTIONS}.${user.id}`. The current convention follows the reviewer's inspections.1 example; earlier colon-separated notes are superseded. The storage handler is not implemented on Day 22.
 
 ### Keychain, auth context and conditional screen trees
 
@@ -169,14 +169,17 @@ Do not copy old passing counts into a new result. For SiteInspectionApp, see `da
 - Edit submitted allows Save changes, keeps Submitted and preserves the first submittedAt. Unsaved edits must not mutate the saved record or its photo array/files.
 - Preview disables text and Yes/No, hides photo add/remove controls, and offers Edit.
 - Empty collection and read failure are separate states. Home derives counts/recent rows from the same saved inspection owner used by the list.
-- One feature branch and PR per feature, reviewed by a teammate. Do not invent missing daily tasks or must-have IDs: only Day 22 and the supplied behavior/mockups were provided.
+- One feature branch and PR per feature, every PR reviewed by a teammate, with clear commit messages. All nine must-haves are now supplied in `docs/reviewer-guidelines.md`; later daily tasks have not been provided.
+- Final demo/submission is Wednesday 6 January 2027 (Day 38), replacing Friday 8 January. Android only; verify every screen on emulator and own phone.
+- Reviewer-specific requirements include FlashList grouping, gallery multi-select, one Axios client adding the token, named ROUTES including InspectionsTab, domain types in src/types, error red #B91C1C and light red #FEE2E2. Existing foundation differences are recorded in the reviewer guidelines; they are not silently implemented by this review.
+- Upload with NetInfo and Redux Toolkit persistence are optional only after all must-haves work. The supplied Redux sentence is truncated; do not infer its missing details.
 
 ## 5. Day 22 foundation and reading order
 
-1. `docs/day22-setup.md`: supplied requirements, folder map, palette, sketches and current scope.
+1. `docs/reviewer-guidelines.md`, then `docs/day22-setup.md`: current requirements/progress, followed by the actual Day 22 folder map, palette and sketches.
 2. `src/theme/theme.ts`: the task-required filename, using Coffee's named theme shape with SiteCheck-inspired final-project colors and compact card/input radii.
 3. `src/preference/{StaticVariables,ConfigSettings}.ts`: routes, storage names, Keychain service and DummyJSON base URL.
-4. `src/models/Inspection.ts`: the supplied Inspection and FormMode contracts.
+4. `src/models/Inspection.ts`: current Inspection and FormMode contracts; the reviewer now requires moving them to `src/types` during code alignment.
 5. `src/services/Navigation/types.ts`: typed tabs/root and a discriminated form route requiring ID outside new mode.
 6. `docs/mockups/`: the six supplied reference screenshots, including the later Profile mockup. These are mockups, not screenshots of implemented screens.
 
@@ -189,3 +192,11 @@ Reserved module/handler/service folders use `.gitkeep` until their feature is im
 In CoffeeApp `docs/`: `day11-12.md`, `bottom-tabs.md`, `root-stack-drawer.md`, `notes-sync-and-coffee-ui.md`, `food-menu.md`, `api-and-axios-guide.html`, `day17-storage-login-guide.html`, `day18-lists-and-icons-guide.html`, `day19-profile-photo-learning-guide.html`, `day20-keep-photo-learning-guide.html`, `notesapp-coffeeapp-learning-journey.html` and `manual-test-plan.md`.
 
 Use these to explain what/how/why, then trace current code. Check the guide's revision and verification date before repeating its claims. Update this memory after each implemented final-project feature, recording what changed, what was reused, and what was actually checked.
+
+## 7. Work completed so far and reviewer reconciliation
+
+Published branch: `feature/day22-setup`. Commits: `dfb0254` foundation and learning docs; `db8ecc3` theme.ts documentation correction; `a7a4078` Profile mockup/docs and ProfileTab constant. PR #1: https://github.com/krishna-412web/SiteInspectionApp/pull/1. Review/merge completion has not been checked in this documentation review.
+
+Completed foundation: CoffeeApp-style folders; shared theme.ts; constants/base URL; Inspection/FormMode and initial route types; six reference images covering all five screens; setup/plan/risk/research notes; and startup instructions to consult memory. Earlier static checks passed at their recorded revisions. App.tsx still shows the CLI starter; the reserved handlers/services/modules do not implement their features. No runtime must-have is complete: 0/9.
+
+This follow-up records the reviewer rules in docs/reviewer-guidelines.md, corrects the deadline and planned per-user key example, and lists required code alignment without changing code. Pending differences include #B91C1C error red, src/types, named ROUTES/InspectionsTab and the nested navigation structure. No new app tests, package installs, commits or pushes were performed for this docs-only review.
