@@ -1,5 +1,5 @@
 import React from 'react';
-import { TextInput } from 'react-native';
+import { ActivityIndicator, TextInput } from 'react-native';
 import ReactTestRenderer from 'react-test-renderer';
 import * as Keychain from 'react-native-keychain';
 import App from '../App';
@@ -39,7 +39,7 @@ function button(label: string) {
   )[0];
 }
 
-test('Keychain bootstrap shows only the logo, never a flash of Login or authenticated tabs', async () => {
+test('session bootstrap shows the logo and activity indicator until checks finish', async () => {
   const restored = deferred<false>();
   jest
     .mocked(Keychain.getGenericPassword)
@@ -49,16 +49,20 @@ test('Keychain bootstrap shows only the logo, never a flash of Login or authenti
     app.root.findAll(node => node.props.accessibilityLabel === 'SiteCheck logo')
       .length,
   ).toBeGreaterThan(0);
+  expect(app.root.findByType(ActivityIndicator).props.accessibilityLabel).toBe(
+    'Checking saved login',
+  );
   expect(app.root.findAllByType(Login)).toHaveLength(0);
   expect(app.root.findAllByType(TabStack)).toHaveLength(0);
   await ReactTestRenderer.act(async () => restored.resolve(false));
+  expect(app.root.findAllByType(ActivityIndicator)).toHaveLength(0);
   expect(app.root.findAllByType(Login)).toHaveLength(1);
   expect(app.root.findAllByType(TabStack)).toHaveLength(0);
 });
 
 test('matching saved credentials open Home directly after restoration', async () => {
   saveUser(user);
-  await saveToken(user.id, 'token');
+  await saveToken('token');
   await mount();
   expect(app.root.findAllByType(Login)).toHaveLength(0);
   expect(app.root.findAllByType(Home)).toHaveLength(1);

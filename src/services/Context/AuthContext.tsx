@@ -31,13 +31,13 @@ export function AuthProvider({ children }: PropsWithChildren) {
           return;
         }
         const savedUser = getSavedUser();
-        if (savedToken && savedUser && savedToken.userId === savedUser.id) {
+        if (savedToken && savedUser) {
           setUser(savedUser);
         } else {
           if (savedToken || savedUser) {
             await clearToken();
           }
-          clearUser(savedUser?.id ?? savedToken?.userId);
+          clearUser();
         }
       } catch {
         if (active) {
@@ -50,7 +50,7 @@ export function AuthProvider({ children }: PropsWithChildren) {
         }
       }
     }
-    void restore();
+    restore();
     return () => {
       active = false;
       mounted.current = false;
@@ -64,14 +64,14 @@ export function AuthProvider({ children }: PropsWithChildren) {
     busy.current = true;
     try {
       clearUser();
-      await saveToken(nextUser.id, token);
+      await saveToken(token);
       try {
         saveUser(nextUser);
       } catch (cause) {
         try {
           await clearToken();
         } finally {
-          clearUser(nextUser.id);
+          clearUser();
         }
         throw cause;
       }
@@ -91,7 +91,7 @@ export function AuthProvider({ children }: PropsWithChildren) {
     busy.current = true;
     try {
       await clearToken();
-      clearUser(user?.id);
+      clearUser();
       if (mounted.current) {
         setUser(null);
         setRestoreError(null);

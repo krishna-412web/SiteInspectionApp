@@ -187,3 +187,7 @@ FlashList with two status groups, gallery multi-select and a shared Axios client
 ## Login implementation follow-up
 
 Source now implements the login/session task on feature/login: shared token-aware Axios; User and Inspection under src/types; named ROUTES; Keychain token keyed by user ID; six-field profile at user.<id> and active ID in MMKV; conditional auth navigation; startup logo; Login states and Profile logout. Error red is aligned to #B91C1C. Home/list remain minimal destinations; ChecklistForm, inspection storage and photo workflows are not implemented. The older “pending code alignment” entries above are historical; login-implementation.md is the current file/behavior reference. Testing remains user-deferred after their manual build.
+
+## Startup/session clarification
+
+Current Login code now uses an app-scoped Keychain account named session and six-field User JSON directly at MMKV loggedInUser. Earlier per-user profile/pointer descriptions are historical. Per-user inspection/photo ownership is unchanged. The existing restoration screen now shows the shared logo plus ActivityIndicator until checks finish. Legacy development-session data can be read/migrated; see login-implementation.md. Testing remains deferred.

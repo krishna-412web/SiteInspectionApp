@@ -1,33 +1,32 @@
 # Login implementation and learning notes
 
-16 December 2026. Branch `feature/login`, based on `main` at `0a74d67` (Day 22 and reviewer-documentation PRs merged). Implementation source is prepared; verification is deliberately deferred. No commit, push or new PR has been made for this feature.
+16 December 2026. Branch `feature/login`, based on `main` at `0a74d67` (Day 22 and reviewer-documentation PRs merged). The full feature was reviewed and tested; see [login-review-results.md](login-review-results.md). Earlier preparation/deferral statements below are historical. The original login implementation was committed/published by the user as `0aeecb0`. This splash/common-session follow-up is local and uncommitted.
 
 ## What we reviewed and reused
 
 The existing Day 22 docs, reviewer guidelines, six mockups and current code were reviewed before coding. SiteCheck supplied the visual theme; NotesApp supplied controlled inputs, draft/UI state and refs; CoffeeApp supplied the API → secure storage → auth context → conditional navigation pattern. Current feature scope comes from the supplied Login task, not the later inspection tasks.
 
-CoffeeApp's token-only context and static profile were adapted: SiteInspectionApp restores a real User, associates its token with its numeric ID, and persists only the six requested profile fields. Username is trimmed for submission; password bytes are preserved. Empty/whitespace fields are rejected before HTTP. Field errors are “Enter your username” / “Enter your password”. Password is masked initially and has a 48×48 accessible eye toggle. HTTP400 gives the same “Username or password is wrong” message for either credential; connection/server failures use “Can't reach the server. Check your internet connection.” The red box matches the supplied mockup. Native-save/invalid-response errors have friendly separate messages.
+CoffeeApp's token-only context and static profile were adapted: SiteInspectionApp restores a real User, stores one current-session token and persists only the six requested profile fields in a common MMKV key. Username is trimmed for submission; password bytes are preserved. Empty/whitespace fields are rejected before HTTP. Field errors are “Enter your username” / “Enter your password”. Password is masked initially and has a 48×48 accessible eye toggle. HTTP400 gives the same “Username or password is wrong” message for either credential; connection/server failures use “Can't reach the server. Check your internet connection.” The red box matches the supplied mockup. Native-save/invalid-response errors have friendly separate messages.
 
 ## Your storage model
 
 ```text
 Keychain service: siteinspectionapp.auth
-  username = String(user.id)
+  username = "session"
   password = accessToken
 
 MMKV
-  user.1        = { id, firstName, lastName, username, email, image }
-  loggedInUser  = "1"  (active-user pointer)
+  loggedInUser  = { id, firstName, lastName, username, email, image }
   inspections.1 = that user's list, implemented in a later feature
 ```
 
-Yes: the token is associated with the user ID, and the profile is stored separately with a user-specific key. Keychain's “password” slot holds the token, not the entered login password. One app-scoped credential represents the current session, not a permanent collection of tokens for every user. The MMKV pointer lets startup find the current profile without scanning users.
+Only one user is signed in at a time, so session storage has common names: Keychain service `siteinspectionapp.auth`, account `session`, and MMKV key `loggedInUser` containing the profile JSON directly. Keychain's “password” slot holds accessToken, never the entered login password. There is no separate user-ID pointer or new per-user profile key. Inspection lists/photos still belong to the profile's user ID; common session names do not make inspection data shared.
 
-Login flow: screen validates → `loginUser` POSTs via shared Axios → reusable `getUser` validates/whitelists profile fields → AuthContext clears stale session profile, saves the credential, saves `user.<id>`, commits active ID last → context publishes user → RootStack replaces Login with tabs. The screen does not call navigate('Home'). Token/refreshToken/password are excluded from MMKV, including when parsing a previously saved profile.
+Login flow: screen validates → `loginUser` POSTs via shared Axios → reusable `getUser` validates/whitelists profile fields → AuthContext clears stale session profile, saves the credential, saves the common `loggedInUser` profile → context publishes user → RootStack replaces Login with tabs. The screen does not call navigate('Home'). Token/refreshToken/password are excluded from MMKV, including when parsing a previously saved profile.
 
-Startup: RootStack renders Brand on a plain background while AuthProvider awaits Keychain. It then reads the active MMKV profile and restores only when both identities match. A missing/mismatched half is signed out and only session data is cleaned. Corrupt/read-failed storage gives a friendly restore error after bootstrap rather than authenticating unknown data. A failed MMKV login write attempts credential/profile rollback and does not publish an authenticated user.
+Startup: RootStack renders the Brand logo, SiteCheck title and a large accessible ActivityIndicator on a plain background while AuthProvider checks Keychain and the saved MMKV profile. Login/tabs appear only after those checks finish. Restoration requires a non-empty token and a valid profile. A missing half is signed out and only session data is cleaned. The splash follows actual restoration time, with no artificial timer or delay. Corrupt/read-failed storage gives a friendly restore error after bootstrap rather than authenticating unknown data. A failed MMKV login write attempts credential/profile rollback and does not publish an authenticated user.
 
-Logout: reset the credential → remove active profile and pointer → clear context user. If native deletion fails, surface an error rather than reporting success. No clearAll, inspection deletion, file operation or photo deletion is called. Persistent storage errors can prevent cleanup; source guards cannot establish native reliability without tests.
+Logout: reset the credential → remove the common profile → clear context user. If native deletion fails, surface an error rather than reporting success. No clearAll, inspection deletion, file operation or photo deletion is called. Persistent storage errors can prevent cleanup; source guards cannot establish native reliability without tests.
 
 ## Shared client and navigation
 
@@ -45,17 +44,17 @@ Central `ROUTES` now matches the reviewer object. Domain types live under `src/t
 | src/preference/StaticVariables.ts | Required ROUTES and centralized session/profile/storage names |
 | src/types/User.ts | Shared User contract and getUser validator/whitelist for API and MMKV |
 | src/types/Inspection.ts (moved from models) | Reviewer-required domain-type folder; shape unchanged |
-| src/handler/Storage/index.ts | Single MMKV instance; scoped profile/pointer save/read/clear |
-| src/handler/Token/index.ts | Keychain user-ID/token pair; secure read/save/clear with failure handling |
+| src/handler/Storage/index.ts | Single MMKV instance; common profile save/read/clear and legacy development-profile migration |
+| src/handler/Token/index.ts | One app-scoped session token; secure read/save/clear with failure handling |
 | src/services/Api/index.ts, types.ts | Shared token-aware Axios, validated login response, error classification |
 | src/services/Context/AuthContext.tsx | Shared user, startup state, session transactions and lock |
-| src/services/Navigation/index.tsx, RootStack.tsx, TabStack.tsx, InspectionsStack.tsx, types.ts | Auth gate, providers, typed tabs and list-stack shell |
-| src/components/Brand/index.tsx, style.ts | Reuse one clipboard logo for Login and restore screen |
-| src/modules/Login/index.tsx, style.ts | Mockup-based controlled login form and required states |
+| src/services/Navigation/index.tsx, RootStack.tsx, TabStack.tsx, InspectionsStack.tsx, types.ts | Logo/spinner restoration splash, auth gate, providers, typed tabs and list-stack shell |
+| src/components/Brand/index.tsx, style.ts | Reuse one clipboard-with-tick logo for Login and restore screen |
+| src/modules/Login/index.tsx, style.ts | Mockup-aligned header/field hints/footer/error icon plus controlled form and required states |
 | src/modules/Home/index.tsx, style.ts | Minimal signed-in Home destination with real user |
 | src/modules/InspectionList/index.tsx, style.ts | Minimal destination inside the Inspections tab stack |
 | src/modules/Profile/index.tsx, style.ts | Actual identity and functional logout for session acceptance |
-| src/theme/theme.ts | Required error red only; rest of palette preserved |
+| src/theme/theme.ts | Required error red and semantic brand title/logo/icon sizes; remaining colors/type/spacing preserved |
 | package.json, package-lock.json | Required dependencies with existing React/RN/tooling retained |
 | android/.../MainActivity.kt | Installed screens package's fragment-restoration factory |
 | android/app/src/main/AndroidManifest.xml | Navigation guide's predictive-back opt-out |
@@ -80,3 +79,32 @@ Official setup references consulted: [DummyJSON auth](https://dummyjson.com/docs
 Tests have been created, not executed. Automated, type/lint, native build and emulator/phone checks are all **NOT RUN**, as requested. Prettier was used to format edited source; a malformed test fixture literal found during formatting was corrected. Source/diff review is not a test pass. See [login-testing.md](login-testing.md) for cases and commands to run only after you finish the manual build and authorize continuation.
 
 Remaining risks: native/library integration and real screen layout are unverified; mock tests cannot prove Keychain/files/native transitions; token expiry/refresh is outside the supplied login scope. The overall must-have checklist stays incomplete until required behavior is executed and observed on emulator and phone.
+
+## Splash/common-session revision
+
+The user clarified that startup needs a logo plus activity indicator while token/user checks run, and that one signed-in user permits common session storage names. All Token/Storage/AuthContext/Axios callers and prepared tests now follow that design. The previous user-ID/token return object and per-user-profile/pointer design are superseded. Logout still clears only the session.
+
+Existing development sessions remain readable: the unchanged Keychain service can read its previously saved token even if its account name was the numeric ID. New saves use account `session`. When loggedInUser contains the previous numeric pointer, getSavedUser validates the corresponding legacy user.<id> profile and matching ID, writes the six fields directly into loggedInUser, then removes that legacy entry. clearUser can also remove an active legacy pointer/profile. LEGACY_USER_PROFILE_PREFIX is retained solely for this transition; unrelated users' keys, inspection data and photo files are never scanned/deleted.
+
+Prepared tests cover the splash indicator throughout a delayed Keychain read, no Login/tabs during restoration, common-key whitelist/save/logout, native failures, missing halves and legacy migration/retention. The previous token-user-ID mismatch case was superseded because token helpers now expose only the common token string; legacy profile/pointer ID validation remains covered. All tests/static checks/build/device checks remain NOT RUN under the prior user instruction. No native files, dependency versions, other feature screens or login UI behavior changed in this revision.
+
+Logo mockup follow-up: added the installed Ionicons checkmark inside the existing shared clipboard outline, using the existing white color/font/spacing tokens. Login and the startup splash reuse this same Brand component. No package or palette additions. Visual/device verification remains deferred; no tests were run for this small icon change.
+
+## Login mockup comparison follow-up
+
+Compared docs/mockups/01-login.png with read-only screenshots of the Login screen already open on the connected SM-G965U. It was in the wrong-credentials state; no fields were edited, no login submitted and no app/device data or settings changed during the comparison. After Fast Refresh, the visible heading/logo/error icon/footer confirmed the visual edits were displayed. This is a limited visual observation, not completion of the deferred tests.
+
+| Mockup difference | Final source change |
+| --- | --- |
+| Brand/title needed stronger emphasis | Added shared theme tokens fontSize.brand28, size.brand56 and size.brandIcon24; existing Brand is reused on Login/splash |
+| Intro started too high, with loose spacing between branding/text | Moved the form down using existing spacing tokens; grouped Brand/title/subtitle with tighter gaps |
+| Red banner lacked alert symbol and text alignment | Reused Ionicons alert-circle-outline with a flexible text column; kept exact error wording/accessibility role |
+| Empty inputs had no reference hints | Added emilys as username placeholder and Your password for password, both muted; actual initial values stay empty |
+| Footer lacked mockup's example and bottom breathing room | Added the public DummyJSON practice example and adjusted bottom spacing, allowing natural two-line wrapping |
+| Accessibility and responsive behavior | Retained16-point padding,48-point minimum controls, scrolling/keyboard avoidance and font scaling |
+
+Only Login index/style, shared Brand index/style and semantic theme sizing changed for this visual request. Both existing Brand callers use the same clipboard-with-tick logo. No API/session/native/dependency changes or new tests were needed for these appearance edits. Existing behavior tests remain prepared and unrun; the current phone observation did not exercise empty placeholders, new submissions, loading, keyboard variants or the splash. Evidence is recorded at `/home/bisdev/.codex/test-runs/react-native/SiteInspectionApp/20261216-123043-login-visual-comparison`.
+
+## Completed review and verification
+
+The user authorized testing and a PR after passing checks. Final results:47 tests in6 suites passed; TypeScript/ESLint/formatting passed;17 phone check groups passed on the connected Android10 device. Source review corrected5 lint warnings with stable module-level tab options and removal of unnecessary void operators, without changing login behavior. No emulator used, no native rebuild by the agent, no production/data-server changes. See login-review-results.md for evidence, diagnostic setup corrections, nonfatal startup log and coverage limits. The user also requested a separate local teaching artifact after PR creation; it will follow the final main-to-feature git diff order and exclude test files.

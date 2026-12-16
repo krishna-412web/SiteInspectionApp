@@ -4,33 +4,25 @@ import StaticVariables from '../src/preference/StaticVariables';
 
 const options = { service: StaticVariables.KEYCHAIN_SERVICE };
 
-test('associates the secret with the user id in the app-specific credential', async () => {
-  await saveToken(1, 'test-token');
+test('uses one app-scoped session account and returns only the token', async () => {
+  await saveToken('test-token');
   expect(Keychain.setGenericPassword).toHaveBeenCalledWith(
-    '1',
+    StaticVariables.KEYCHAIN_ACCOUNT,
     'test-token',
     options,
   );
-  await expect(getToken()).resolves.toEqual({ userId: 1, token: 'test-token' });
+  await expect(getToken()).resolves.toBe('test-token');
   expect(Keychain.getGenericPassword).toHaveBeenCalledWith(options);
 });
 
-test.each([
-  [0, 'token'],
-  [-1, 'token'],
-  [1.2, 'token'],
-  [1, '  '],
-] as const)(
-  'rejects invalid credential %s before contacting native storage',
-  async (id, token) => {
-    await expect(saveToken(id, token)).rejects.toThrow();
-    expect(Keychain.setGenericPassword).not.toHaveBeenCalled();
-  },
-);
+test('rejects an empty token before contacting native storage', async () => {
+  await expect(saveToken('  ')).rejects.toThrow('Invalid login credential.');
+  expect(Keychain.setGenericPassword).not.toHaveBeenCalled();
+});
 
 test('rejects a false write and propagates native errors', async () => {
   jest.mocked(Keychain.setGenericPassword).mockResolvedValueOnce(false);
-  await expect(saveToken(1, 'token')).rejects.toThrow(
+  await expect(saveToken('token')).rejects.toThrow(
     'Could not save the login token.',
   );
   jest
@@ -47,21 +39,26 @@ test('missing credentials are null and clear is idempotent', async () => {
 });
 
 test('clear failure does not pretend an existing credential is gone', async () => {
-  await saveToken(1, 'token');
+  await saveToken('token');
   jest.mocked(Keychain.resetGenericPassword).mockResolvedValueOnce(false);
   await expect(clearToken()).rejects.toThrow(
     'Could not clear the login token.',
   );
 });
 
-test('refuses a malformed credential rather than restoring another identity', async () => {
-  await saveToken(1, 'token');
+test('keeps previously saved development credentials readable under the same service', async () => {
+  await Keychain.setGenericPassword('1', 'legacy-token', options);
+  await expect(getToken()).resolves.toBe('legacy-token');
+});
+
+test('rejects an empty saved credential', async () => {
+  await saveToken('token');
   const saved = await Keychain.getGenericPassword(options);
   if (!saved) {
     throw new Error('Missing test credential');
   }
   jest
     .mocked(Keychain.getGenericPassword)
-    .mockResolvedValueOnce({ ...saved, username: '01' });
+    .mockResolvedValueOnce({ ...saved, password: ' ' });
   await expect(getToken()).rejects.toThrow('Invalid saved login credential.');
 });

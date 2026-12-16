@@ -10,36 +10,45 @@ export function saveUser(user: User): void {
   if (!profile) {
     throw new Error('Invalid user profile.');
   }
-  storage.set(
-    `${StaticVariables.STORAGE_KEY_USER_PROFILE}.${user.id}`,
-    JSON.stringify(profile),
-  );
-  storage.set(StaticVariables.STORAGE_KEY_USER, String(user.id));
+  storage.set(StaticVariables.STORAGE_KEY_USER, JSON.stringify(profile));
 }
 
 export function getSavedUser(): User | null {
-  const id = storage.getString(StaticVariables.STORAGE_KEY_USER);
-  if (!id) {
-    return null;
-  }
-  const saved = storage.getString(
-    `${StaticVariables.STORAGE_KEY_USER_PROFILE}.${id}`,
-  );
+  const saved = storage.getString(StaticVariables.STORAGE_KEY_USER);
   if (!saved) {
     return null;
   }
-  const user = getUser(JSON.parse(saved));
-  if (!user || String(user.id) !== id) {
+  const value: unknown = JSON.parse(saved);
+  if (typeof value === 'number' && Number.isSafeInteger(value) && value > 0) {
+    const key = `${StaticVariables.LEGACY_USER_PROFILE_PREFIX}.${value}`;
+    const legacy = storage.getString(key);
+    if (!legacy) {
+      return null;
+    }
+    const user = getUser(JSON.parse(legacy));
+    if (!user || user.id !== value) {
+      throw new Error('Invalid saved user.');
+    }
+    saveUser(user);
+    storage.remove(key);
+    return user;
+  }
+  const user = getUser(value);
+  if (!user) {
     throw new Error('Invalid saved user.');
   }
   return user;
 }
 
-export function clearUser(userId?: number): void {
-  const id = storage.getString(StaticVariables.STORAGE_KEY_USER);
+export function clearUser(): void {
+  const saved = storage.getString(StaticVariables.STORAGE_KEY_USER);
   storage.remove(StaticVariables.STORAGE_KEY_USER);
-  const profileId = userId === undefined ? id : String(userId);
-  if (profileId) {
-    storage.remove(`${StaticVariables.STORAGE_KEY_USER_PROFILE}.${profileId}`);
+  const legacyId = Number(saved);
+  if (
+    Number.isSafeInteger(legacyId) &&
+    legacyId > 0 &&
+    String(legacyId) === saved
+  ) {
+    storage.remove(`${StaticVariables.LEGACY_USER_PROFILE_PREFIX}.${legacyId}`);
   }
 }

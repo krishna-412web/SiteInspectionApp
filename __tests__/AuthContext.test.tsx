@@ -30,7 +30,7 @@ afterEach(async () => {
   }
 });
 
-test('publishes the user only after secure token and MMKV profile/pointer are saved', async () => {
+test('publishes the user only after secure token and common MMKV profile are saved', async () => {
   await mount();
   const saved = deferred<false>();
   jest.mocked(Keychain.setGenericPassword).mockReturnValueOnce(saved.promise);
@@ -48,31 +48,28 @@ test('publishes the user only after secure token and MMKV profile/pointer are sa
   await ReactTestRenderer.act(async () => auth.signIn(user, 'token'));
   expect(auth.user).toEqual(user);
   expect(getSavedUser()).toEqual(user);
-  await expect(getToken()).resolves.toEqual({
-    userId: user.id,
-    token: 'token',
-  });
+  await expect(getToken()).resolves.toBe('token');
 });
 
 test('restores a matching pair without a network call', async () => {
   saveUser(user);
-  await saveToken(user.id, 'token');
+  await saveToken('token');
   await mount();
   expect(auth.isRestoring).toBe(false);
   expect(auth.user).toEqual(user);
   expect(auth.restoreError).toBeNull();
 });
 
-test.each(['token only', 'user only', 'different identities'])(
+test.each(['token only', 'user only'])(
   'does not authenticate %s and clears only incomplete session data',
   async mode => {
     storage.set('inspections.1', 'keep-first');
     storage.set('inspections.2', 'keep-second');
     if (mode !== 'user only') {
-      await saveToken(user.id, 'token');
+      await saveToken('token');
     }
     if (mode !== 'token only') {
-      saveUser(mode === 'different identities' ? otherUser : user);
+      saveUser(user);
     }
     await mount();
     expect(auth.user).toBeNull();
@@ -96,34 +93,29 @@ test('native restore error is friendly and never marks a session authenticated',
 });
 
 test('corrupt saved profile is not authenticated or overwritten during restoration', async () => {
-  await saveToken(user.id, 'token');
-  storage.set(StaticVariables.STORAGE_KEY_USER, '1');
-  storage.set('user.1', '{invalid');
+  await saveToken('token');
+  storage.set(StaticVariables.STORAGE_KEY_USER, '{invalid');
   await mount();
   expect(auth.user).toBeNull();
   expect(auth.restoreError).not.toBeNull();
-  expect(storage.getString('user.1')).toBe('{invalid');
+  expect(storage.getString(StaticVariables.STORAGE_KEY_USER)).toBe('{invalid');
 });
 
-test('MMKV pointer failure rolls back incoming profile/token and never authenticates', async () => {
+test('MMKV profile failure rolls back the token and never authenticates', async () => {
   await mount();
-  const originalWrite = jest.mocked(storage.set).getMockImplementation()!;
-  jest
-    .mocked(storage.set)
-    .mockImplementationOnce((key, value) => originalWrite(key, value))
-    .mockImplementationOnce(() => {
-      throw new Error('write failed');
-    });
+  jest.mocked(storage.set).mockImplementationOnce(() => {
+    throw new Error('write failed');
+  });
   await ReactTestRenderer.act(async () => {
     await expect(auth.signIn(user, 'token')).rejects.toThrow('write failed');
   });
   expect(auth.user).toBeNull();
-  expect(storage.getString('user.1')).toBeUndefined();
+  expect(storage.getString(StaticVariables.STORAGE_KEY_USER)).toBeUndefined();
   expect(getSavedUser()).toBeNull();
   await expect(getToken()).resolves.toBeNull();
 });
 
-test('logout removes the token/profile/pointer but leaves every inspection/photo path intact for either user', async () => {
+test('logout removes the token/common profile but leaves every inspection/photo path intact for either user', async () => {
   await mount();
   storage.set(
     'inspections.1',
@@ -138,7 +130,7 @@ test('logout removes the token/profile/pointer but leaves every inspection/photo
   await ReactTestRenderer.act(async () => auth.signIn(user, 'first-token'));
   await ReactTestRenderer.act(async () => auth.signOut());
   expect(auth.user).toBeNull();
-  expect(storage.getString('user.1')).toBeUndefined();
+  expect(storage.getString(StaticVariables.STORAGE_KEY_USER)).toBeUndefined();
   await expect(getToken()).resolves.toBeNull();
   await ReactTestRenderer.act(async () =>
     auth.signIn(otherUser, 'second-token'),
@@ -160,4 +152,18 @@ test('native logout failure is surfaced rather than reporting a successful sign-
   });
   expect(auth.user).toEqual(user);
   expect(getSavedUser()).toEqual(user);
+});
+
+test('restores the published development session while migrating its old profile key', async () => {
+  await Keychain.setGenericPassword('1', 'legacy-token', {
+    service: StaticVariables.KEYCHAIN_SERVICE,
+  });
+  storage.set(StaticVariables.STORAGE_KEY_USER, '1');
+  storage.set('user.1', JSON.stringify(user));
+  await mount();
+  expect(auth.user).toEqual(user);
+  expect(
+    JSON.parse(storage.getString(StaticVariables.STORAGE_KEY_USER)!),
+  ).toEqual(user);
+  expect(storage.getString('user.1')).toBeUndefined();
 });

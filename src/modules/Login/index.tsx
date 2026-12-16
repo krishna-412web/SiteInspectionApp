@@ -98,21 +98,31 @@ function Login() {
           keyboardShouldPersistTaps="handled"
         >
           <View style={styles.form}>
-            <Brand />
-            <Text accessibilityRole="header" style={styles.heading}>
-              SiteCheck
-            </Text>
-            <Text style={styles.description}>
-              Log in to start your inspections
-            </Text>
+            <View style={styles.intro}>
+              <Brand />
+              <Text accessibilityRole="header" style={styles.heading}>
+                SiteCheck
+              </Text>
+              <Text style={styles.description}>
+                Log in to start your inspections
+              </Text>
+            </View>
             {(error || restoreError) && (
               <View style={styles.errorBox} accessibilityRole="alert">
-                <Text style={styles.error}>{error || restoreError}</Text>
-                {error === 'Username or password is wrong' ? (
-                  <Text style={styles.errorDetail}>
-                    Check them and try again.
-                  </Text>
-                ) : null}
+                <Ionicons
+                  name="alert-circle-outline"
+                  size={theme.fontSize.body}
+                  color={theme.colors.danger}
+                  accessible={false}
+                />
+                <View style={styles.errorContent}>
+                  <Text style={styles.error}>{error || restoreError}</Text>
+                  {error === 'Username or password is wrong' ? (
+                    <Text style={styles.errorDetail}>
+                      Check them and try again.
+                    </Text>
+                  ) : null}
+                </View>
               </View>
             )}
             <View style={styles.field}>
@@ -129,6 +139,8 @@ function Login() {
                 autoCapitalize="none"
                 autoCorrect={false}
                 autoComplete="username"
+                placeholder="emilys"
+                placeholderTextColor={theme.colors.mutedText}
                 editable={!submitting}
                 style={[styles.input, usernameError && styles.invalidInput]}
               />
@@ -159,6 +171,8 @@ function Login() {
                   autoCapitalize="none"
                   autoCorrect={false}
                   autoComplete="current-password"
+                  placeholder="Your password"
+                  placeholderTextColor={theme.colors.mutedText}
                   editable={!submitting}
                   returnKeyType="go"
                   onSubmitEditing={submit}
@@ -211,7 +225,8 @@ function Login() {
             </Pressable>
           </View>
           <Text style={styles.practice}>
-            Practice users: dummyjson.com/users
+            Practice users: dummyjson.com/users, for example emilys /
+            emilyspass.
           </Text>
         </ScrollView>
       </KeyboardAvoidingView>

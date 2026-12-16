@@ -10,7 +10,8 @@ export const ROUTES = {
 export default {
   PAGE_MAIN_TABS: 'MainTabs',
   STORAGE_KEY_USER: 'loggedInUser',
-  STORAGE_KEY_USER_PROFILE: 'user',
+  LEGACY_USER_PROFILE_PREFIX: 'user',
   STORAGE_KEY_INSPECTIONS: 'inspections',
   KEYCHAIN_SERVICE: 'siteinspectionapp.auth',
+  KEYCHAIN_ACCOUNT: 'session',
 } as const;

@@ -13,10 +13,7 @@ jest.mock('../src/handler/Token', () => ({ getToken: jest.fn() }));
 const adapter = jest.fn<ReturnType<AxiosAdapter>, Parameters<AxiosAdapter>>();
 
 beforeEach(() => {
-  jest
-    .mocked(getToken)
-    .mockReset()
-    .mockResolvedValue({ userId: 1, token: 'test-token' });
+  jest.mocked(getToken).mockReset().mockResolvedValue('test-token');
   adapter.mockReset().mockImplementation(async config => ({
     config,
     data: { ...loginResponse, refreshToken: 'not-retained' },

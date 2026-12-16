@@ -32,6 +32,7 @@ export const theme = {
     small: 12,
     body: 16,
     title: 20,
+    brand: 28,
     heading: 36,
   },
   radius: {
@@ -41,5 +42,7 @@ export const theme = {
   },
   size: {
     touchTarget: 48,
+    brand: 56,
+    brandIcon: 24,
   },
 } as const;

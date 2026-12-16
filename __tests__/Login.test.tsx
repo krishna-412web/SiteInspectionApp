@@ -110,7 +110,7 @@ test('pending HTTP and persistence keep the spinner/disabled controls and reject
   let submission!: Promise<void>;
   await ReactTestRenderer.act(async () => {
     submission = button().props.onPress();
-    void button().props.onPress();
+    button().props.onPress();
   });
   expect(loginUser).toHaveBeenCalledTimes(1);
   expect(button().props.disabled).toBe(true);

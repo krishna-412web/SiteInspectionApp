@@ -3,12 +3,12 @@ import StaticVariables from '../../preference/StaticVariables';
 
 const options = { service: StaticVariables.KEYCHAIN_SERVICE };
 
-export async function saveToken(userId: number, token: string): Promise<void> {
-  if (!Number.isSafeInteger(userId) || userId <= 0 || !token.trim()) {
+export async function saveToken(token: string): Promise<void> {
+  if (!token.trim()) {
     throw new Error('Invalid login credential.');
   }
   const saved = await Keychain.setGenericPassword(
-    String(userId),
+    StaticVariables.KEYCHAIN_ACCOUNT,
     token,
     options,
   );
@@ -17,24 +17,15 @@ export async function saveToken(userId: number, token: string): Promise<void> {
   }
 }
 
-export async function getToken(): Promise<{
-  userId: number;
-  token: string;
-} | null> {
+export async function getToken(): Promise<string | null> {
   const saved = await Keychain.getGenericPassword(options);
   if (!saved) {
     return null;
   }
-  const userId = Number(saved.username);
-  if (
-    !Number.isSafeInteger(userId) ||
-    userId <= 0 ||
-    String(userId) !== saved.username ||
-    !saved.password.trim()
-  ) {
+  if (!saved.password.trim()) {
     throw new Error('Invalid saved login credential.');
   }
-  return { userId, token: saved.password };
+  return saved.password;
 }
 
 export async function clearToken(): Promise<void> {

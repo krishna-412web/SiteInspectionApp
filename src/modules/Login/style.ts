@@ -4,10 +4,11 @@ import { theme } from '../../theme/theme';
 export default StyleSheet.create({
   screen: { flex: 1, backgroundColor: theme.colors.background },
   content: { flexGrow: 1, padding: theme.spacing.lg },
-  form: { gap: theme.spacing.lg, marginTop: theme.spacing.large },
+  form: { gap: theme.spacing.lg, marginTop: theme.spacing.large * 2 },
+  intro: { gap: theme.spacing.sm, marginBottom: theme.spacing.sm },
   heading: {
     color: theme.colors.text,
-    fontSize: theme.fontSize.title,
+    fontSize: theme.fontSize.brand,
     fontWeight: '700',
   },
   description: { color: theme.colors.mutedText, fontSize: theme.fontSize.body },
@@ -53,9 +54,12 @@ export default StyleSheet.create({
   invalidInput: { borderColor: theme.colors.danger },
   error: { color: theme.colors.danger, fontSize: theme.fontSize.small },
   errorDetail: { color: theme.colors.text, fontSize: theme.fontSize.small },
+  errorContent: { flex: 1, gap: theme.spacing.xs },
   errorBox: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
     padding: theme.spacing.md,
-    gap: theme.spacing.xs,
+    gap: theme.spacing.sm,
     borderWidth: 1,
     borderColor: theme.colors.dangerBorder,
     borderRadius: theme.radius.card,
@@ -77,7 +81,7 @@ export default StyleSheet.create({
   practice: {
     marginTop: 'auto',
     paddingTop: theme.spacing.large,
-    paddingBottom: theme.spacing.md,
+    paddingBottom: theme.spacing.section,
     textAlign: 'center',
     color: theme.colors.mutedText,
     fontSize: theme.fontSize.small,

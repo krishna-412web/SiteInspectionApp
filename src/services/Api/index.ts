@@ -13,7 +13,7 @@ api.interceptors.request.use(async config => {
   if (config.url !== '/auth/login') {
     const saved = await getToken();
     if (saved) {
-      config.headers.set('Authorization', `Bearer ${saved.token}`);
+      config.headers.set('Authorization', `Bearer ${saved}`);
     }
   }
   return config;

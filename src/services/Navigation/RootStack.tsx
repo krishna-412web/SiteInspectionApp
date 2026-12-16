@@ -1,5 +1,5 @@
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
-import { StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 import Brand from '../../components/Brand';
 import Login from '../../modules/Login';
 import StaticVariables, { ROUTES } from '../../preference/StaticVariables';
@@ -17,6 +17,11 @@ function RootStack() {
       <View style={styles.loading} accessibilityLabel="Restoring your session">
         <Brand />
         <Text style={styles.title}>SiteCheck</Text>
+        <ActivityIndicator
+          size="large"
+          color={theme.colors.primary}
+          accessibilityLabel="Checking saved login"
+        />
       </View>
     );
   }

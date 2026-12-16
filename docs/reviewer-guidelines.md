@@ -170,10 +170,18 @@ The supplied Login task has been implemented on feature/login after the baseline
 
 | Area | Current implementation status |
 | --- | --- |
-| m1 login/restore/logout | Source implemented: exact field errors, eye toggle, loading/duplicate guard, HTTP400 and no-signal states, persisted matching user/token pair, logo bootstrap, session-only logout; NOT RUN |
+| m1 login/restore/logout | Source implemented: exact field errors, eye toggle, loading/duplicate guard, HTTP400 and no-signal states, persisted token/validated profile, logo/activity-indicator bootstrap, session-only logout; NOT RUN |
 | m6 shared Axios | Client/interceptor and login response validation implemented; NOT RUN |
 | m7 types/layout/theme | User/Inspection in src/types, named ROUTES and required red implemented; NOT RUN |
 | m2 navigation | Authenticated tabs and initial InspectionList stack implemented; ChecklistForm, form tab visibility and Home→new flow remain later work |
 | Other inspection must-haves | Not implemented; no runtime inspection records/photos or full Home/Profile layouts claimed |
 
-MMKV now keeps the current profile at user.<id> and active ID at loggedInUser; the Keychain credential's username is String(id) and password slot is accessToken. User data is whitelisted on API and storage reads/writes. Inspection keys remain untouched. These choices implement the user's requested user-ID association without saving tokens in MMKV. All must-haves remain unverified until the deferred automated/emulator/own-phone checks; no new completion count is claimed.
+Following the user's clarification, MMKV keeps the current profile JSON directly at loggedInUser and Keychain uses app account session with accessToken in its password slot. The previous per-user session-profile/pointer design is superseded. User data is whitelisted on API and storage reads/writes. Inspection keys remain untouched. These choices implement the user's requested user-ID association without saving tokens in MMKV. All must-haves remain unverified until the deferred automated/emulator/own-phone checks; no new completion count is claimed.
+
+## User clarification: one session and startup splash
+
+Only one user is logged in at a time: use one app-scoped Keychain token and one common MMKV profile key. The profile's id still selects that user's inspection list/photos. On startup, show logo plus an activity indicator while checking both stores; show Login/tabs only after restoration finishes. No minimum splash duration was requested. These decisions refine session/UI implementation and do not change logout retention or inspection isolation requirements. Existing development-session compatibility is handled locally; no new API or dependency is required.
+
+## Login verification follow-up
+
+Latest executed evidence is in [login-review-results.md](login-review-results.md):47 automated cases and17 physical-phone groups passed, with clean TypeScript/ESLint/formatting. User explicitly narrowed native verification to the phone; no emulator run is claimed. Current Login/session/client/theme source has been tested; the whole-app nine-item checklist is still incomplete because inspection/photo workflows and full screens remain later work. The historical source-only NOT RUN table above is superseded for this Login run only. Teammate PR review remains required.

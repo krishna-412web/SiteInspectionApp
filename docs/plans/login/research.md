@@ -30,3 +30,36 @@ Implemented the planned files and prepared the six auth suites (including replac
 Dependency installation completed using Windows npm (43 packages added). It emitted peer-resolution warnings and reported 23 moderate advisories. No audit fix or unrelated upgrade was attempted. Installed peer ranges, Keychain declarations, MMKV methods and Ionicons font-copy Gradle/source were inspected. Native screens README and https://reactnavigation.org/docs/getting-started/ prescribe the fragment factory and predictive-back opt-out; both were added. Compatibility remains unverified until the user rebuilds. No live login, tests, type/lint checks, device/emulator actions or app builds ran. Prettier formatted the source; a malformed whitespace fixture literal caught by its parser was corrected. Tests are source artifacts, not passed cases.
 
 Final source/test/native fingerprint for create-only handoff: `/home/bisdev/.codex/test-runs/react-native/SiteInspectionApp/20261216-113632-login-create-only/source-fingerprint.json`. Test preparation context/order/results are beside it. All cases remain NOT RUN.
+
+## Revision 2 baseline — 2026-12-16T12:16:23.481002+05:30
+
+Clean feature/login at 0aeecb0 (published login implementation). Reviewed current session helpers, every caller, RootStack/Brand, prepared tests and existing docs before editing. The user clarified the requested splash/loading UI and common session storage. This is a feature revision, not a production bug investigation. No tests or device actions were performed.
+
+Initial revision-2 SHA-256 fingerprint:
+
+```text
+6300f9ebb3918934c9c55c913172437ebdf105d6fea6e43cc8f4eb61efe52de0  src/handler/Token/index.ts
+b260a1d5c7d353a2bd3f7e56cc040889338869d40cd027d4509c657151ce7c1c  src/handler/Storage/index.ts
+e3367ed6cb3e31201fe89536a42abee151d31921fb74cb364ff78e8d521ae724  src/preference/StaticVariables.ts
+d6685f5583d007da9f5b9bd6b9d43189c3c20f2940fae4e1dc9d20f29c254010  src/services/Context/AuthContext.tsx
+a826df6ae402bba45135583a044b2537238c15234888d600ec822cf01ab1d24b  src/services/Api/index.ts
+76e68deace2267801ef8fcfd0c3379d6bceb9d9a4f6854666132454b286f31bd  src/services/Navigation/RootStack.tsx
+```
+
+## Revision 2 implementation review
+
+RootStack's existing isRestoring branch now includes the logo/title and accessible ActivityIndicator; no screen/route/native dependency or timer added. Session helpers use a common account/token string and common JSON profile. Updated all production callers and their prepared tests. Only legacy development-pointer handling retains the user profile prefix; new saves have no per-user profile or separate pointer. Existing numeric Keychain account names remain readable under the unchanged service; getSavedUser validates/migrates the referenced legacy profile and clearUser can clean an active legacy profile. No inspection-key or photo operation was introduced.
+
+Reconciled tests: superseded token-user-ID signature/identity cases replaced with common-token cases; common MMKV JSON and legacy pointer/profile validation/migration/cleanup are covered; App suite now asserts ActivityIndicator for the delayed restore interval. API mocks/assertions and every saveToken/clearUser caller were updated. Tests were formatted only; Jest, type/lint checks, app/native builds, device runs and live auth remain NOT RUN. No commit/push/PR was performed for the follow-up.
+
+Revision 2 handoff/fingerprint: `/home/bisdev/.codex/test-runs/react-native/SiteInspectionApp/20261216-121913-session-splash-create-only/source-fingerprint.json`. Current context/order/results are alongside it. Previous preparation snapshots are historical and must not be used as a current pass.
+
+## Revision 3 visual comparison evidence
+
+Reviewed the supplied Login reference image and before/after screenshots from the sole connected phone (SM-G965U, explicit serial3341395146563098), with foreground com.siteinspectionapp confirmed. Captured its existing wrong-credential state without any input/tap/submit/logout/restart, native build or settings mutation. The updated screenshot visibly contains the new heading/logo scale, alert icon and footer; empty hints are source changes, not observed empty-state acceptance. No runtime auth result or formal test pass is inferred.
+
+Changed only Login index/style, shared Brand index/style and semantic theme sizing for the visual scope. Retained the user's already staged work. Source was formatted with the existing Prettier; no tests/type/lint/build checks ran. Current comparison context/results/PNG evidence/fingerprint: `/home/bisdev/.codex/test-runs/react-native/SiteInspectionApp/20261216-123043-login-visual-comparison`. Prior test fingerprints remain historical; reconcile before future test execution.
+
+## Executed feature review and testing
+
+User authorized execution and phone-only native scope, then PR on success and local learning artifact afterward. Source/static/Jest/native results: docs/login-review-results.md.47/47 tests and17/17 native groups passed. Initial lint warnings resolved within Login scope; final static checks clean. Initial format quoting and Samsung offline-setup diagnostics are preserved as tooling/setup corrections, not hidden product failures. Source/native fingerprints and detailed results: `/home/bisdev/.codex/test-runs/react-native/SiteInspectionApp/20261216-123509-login-full-review`. No emulator, no native rebuild or app-data clearing was performed.

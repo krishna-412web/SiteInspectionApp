@@ -7,9 +7,9 @@ import {
 import StaticVariables from '../src/preference/StaticVariables';
 import { otherUser, user } from '../testUtils/auth';
 
-const activeKey = StaticVariables.STORAGE_KEY_USER;
+const key = StaticVariables.STORAGE_KEY_USER;
 
-test('stores only the six profile fields under the user id and commits the active pointer last', () => {
+test('stores only six profile fields directly in the one common session key', () => {
   const response = {
     ...user,
     accessToken: 'must-not-save',
@@ -17,54 +17,66 @@ test('stores only the six profile fields under the user id and commits the activ
     password: 'must-not-save',
   };
   saveUser(response);
-  expect(JSON.parse(storage.getString('user.1')!)).toEqual(user);
-  expect(storage.getString(activeKey)).toBe('1');
+  expect(JSON.parse(storage.getString(key)!)).toEqual(user);
   expect(getSavedUser()).toEqual(user);
   expect(jest.mocked(storage.set).mock.calls.map(call => call[0])).toEqual([
-    'user.1',
-    activeKey,
+    key,
   ]);
-  expect(storage.getString('user.1')).not.toContain('must-not-save');
+  expect(storage.getString(key)).not.toContain('must-not-save');
+  expect(storage.getString('user.1')).toBeUndefined();
 });
 
-test('logout removes only the active profile and pointer, preserving per-user inspections and other profiles', () => {
+test('logout removes the common profile while preserving each user inspection list', () => {
   storage.set('inspections.1', 'saved-first');
   storage.set('inspections.2', 'saved-second');
-  storage.set('user.2', JSON.stringify(otherUser));
   saveUser(user);
   clearUser();
   expect(getSavedUser()).toBeNull();
-  expect(storage.getString('user.1')).toBeUndefined();
-  expect(storage.getString('user.2')).toBe(JSON.stringify(otherUser));
+  expect(storage.getString(key)).toBeUndefined();
   expect(storage.getString('inspections.1')).toBe('saved-first');
   expect(storage.getString('inspections.2')).toBe('saved-second');
   expect(storage.clearAll).not.toHaveBeenCalled();
 });
 
-test('missing profile cannot authenticate and malformed/wrong-id profiles are rejected', () => {
+test('missing profile is null and malformed/invalid profiles are rejected', () => {
   expect(getSavedUser()).toBeNull();
-  storage.set(activeKey, '1');
-  expect(getSavedUser()).toBeNull();
-  storage.set('user.1', '{bad-json');
+  storage.set(key, '{bad-json');
   expect(() => getSavedUser()).toThrow();
+  storage.set(key, JSON.stringify({ ...user, id: '1' }));
+  expect(() => getSavedUser()).toThrow('Invalid saved user.');
+});
+
+test('migrates the previous development pointer/profile into the common key without touching other users', () => {
+  storage.set(key, '1');
+  storage.set('user.1', JSON.stringify(user));
+  storage.set('user.2', JSON.stringify(otherUser));
+  storage.set('inspections.1', 'saved-first');
+  expect(getSavedUser()).toEqual(user);
+  expect(JSON.parse(storage.getString(key)!)).toEqual(user);
+  expect(storage.getString('user.1')).toBeUndefined();
+  expect(storage.getString('user.2')).toBe(JSON.stringify(otherUser));
+  expect(storage.getString('inspections.1')).toBe('saved-first');
+});
+
+test('legacy pointer requires its matching profile before migration', () => {
+  storage.set(key, '1');
+  expect(getSavedUser()).toBeNull();
   storage.set('user.1', JSON.stringify(otherUser));
   expect(() => getSavedUser()).toThrow('Invalid saved user.');
-  storage.set('user.1', JSON.stringify({ ...user, id: '1' }));
-  expect(() => getSavedUser()).toThrow('Invalid saved user.');
+  expect(storage.getString(key)).toBe('1');
 });
 
-test('clears a partial incoming profile even when its pointer was never committed', () => {
+test('logout also cleans the active legacy development profile without deleting inspections', () => {
+  storage.set(key, '1');
   storage.set('user.1', JSON.stringify(user));
-  clearUser(1);
+  storage.set('inspections.1', 'saved-first');
+  clearUser();
+  expect(storage.getString(key)).toBeUndefined();
   expect(storage.getString('user.1')).toBeUndefined();
-  expect(getSavedUser()).toBeNull();
+  expect(storage.getString('inspections.1')).toBe('saved-first');
 });
 
-test('restoration also exposes only the six profile fields', () => {
-  storage.set(activeKey, '1');
-  storage.set(
-    'user.1',
-    JSON.stringify({ ...user, accessToken: 'foreign-field' }),
-  );
+test('restoration exposes only the six profile fields', () => {
+  storage.set(key, JSON.stringify({ ...user, accessToken: 'foreign-field' }));
   expect(getSavedUser()).toEqual(user);
 });
