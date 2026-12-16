@@ -44,7 +44,7 @@ Central `ROUTES` now matches the reviewer object. Domain types live under `src/t
 | src/preference/StaticVariables.ts | Required ROUTES and centralized session/profile/storage names |
 | src/types/User.ts | Shared User contract and getUser validator/whitelist for API and MMKV |
 | src/types/Inspection.ts (moved from models) | Reviewer-required domain-type folder; shape unchanged |
-| src/handler/Storage/index.ts | Single MMKV instance; common profile save/read/clear and legacy development-profile migration |
+| src/handler/Storage/index.ts | Single MMKV instance; common profile save/read/clear only |
 | src/handler/Token/index.ts | One app-scoped session token; secure read/save/clear with failure handling |
 | src/services/Api/index.ts, types.ts | Shared token-aware Axios, validated login response, error classification |
 | src/services/Context/AuthContext.tsx | Shared user, startup state, session transactions and lock |
@@ -84,7 +84,7 @@ Remaining risks: native/library integration and real screen layout are unverifie
 
 The user clarified that startup needs a logo plus activity indicator while token/user checks run, and that one signed-in user permits common session storage names. All Token/Storage/AuthContext/Axios callers and prepared tests now follow that design. The previous user-ID/token return object and per-user-profile/pointer design are superseded. Logout still clears only the session.
 
-Existing development sessions remain readable: the unchanged Keychain service can read its previously saved token even if its account name was the numeric ID. New saves use account `session`. When loggedInUser contains the previous numeric pointer, getSavedUser validates the corresponding legacy user.<id> profile and matching ID, writes the six fields directly into loggedInUser, then removes that legacy entry. clearUser can also remove an active legacy pointer/profile. LEGACY_USER_PROFILE_PREFIX is retained solely for this transition; unrelated users' keys, inspection data and photo files are never scanned/deleted.
+Historical revision 2, superseded by the fresh-app cleanup below: existing development sessions remained readable: the unchanged Keychain service can read its previously saved token even if its account name was the numeric ID. New saves use account `session`. When loggedInUser contains the previous numeric pointer, getSavedUser validates the corresponding legacy user.<id> profile and matching ID, writes the six fields directly into loggedInUser, then removes that legacy entry. clearUser can also remove an active legacy pointer/profile. LEGACY_USER_PROFILE_PREFIX is retained solely for this transition; unrelated users' keys, inspection data and photo files are never scanned/deleted.
 
 Prepared tests cover the splash indicator throughout a delayed Keychain read, no Login/tabs during restoration, common-key whitelist/save/logout, native failures, missing halves and legacy migration/retention. The previous token-user-ID mismatch case was superseded because token helpers now expose only the common token string; legacy profile/pointer ID validation remains covered. All tests/static checks/build/device checks remain NOT RUN under the prior user instruction. No native files, dependency versions, other feature screens or login UI behavior changed in this revision.
 
@@ -108,3 +108,9 @@ Only Login index/style, shared Brand index/style and semantic theme sizing chang
 ## Completed review and verification
 
 The user authorized testing and a PR after passing checks. Final results:47 tests in6 suites passed; TypeScript/ESLint/formatting passed;17 phone check groups passed on the connected Android10 device. Source review corrected5 lint warnings with stable module-level tab options and removal of unnecessary void operators, without changing login behavior. No emulator used, no native rebuild by the agent, no production/data-server changes. See login-review-results.md for evidence, diagnostic setup corrections, nonfatal startup log and coverage limits. The user also requested a separate local teaching artifact after PR creation; it will follow the final main-to-feature git diff order and exclude test files.
+
+## Fresh-app session cleanup
+
+The user confirmed this is a fresh app: old token/profile formats need no compatibility support. getSavedUser reads and validates only the six-field profile JSON at loggedInUser; clearUser removes only that key. Removed the numeric-pointer/user.<id> migration and LEGACY_USER_PROFILE_PREFIX. Keychain keeps the same common service/account and token handler; no extra old-account check or migration is needed. Current validation, native error handling, save rollback and per-user inspection/photo retention remain.
+
+Verification for this cleanup:42/42 tests in6 suites, TypeScript, ESLint (zero warnings/errors), Prettier and diff whitespace passed. Five compatibility-only cases were removed because their behavior is no longer required; remaining coverage was retained, with exact common-key cleanup and invalid scalar-profile assertions. The earlier47-test/17-phone-group report belongs to e0c79b3. No native build was performed by the agent. A later basic phone repeat passed4/4 checks; see login-review-results.md.

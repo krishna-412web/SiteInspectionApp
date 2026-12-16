@@ -1,6 +1,6 @@
 # Login tests — executed results available
 
-Latest mode: sync-and-run, authorized by the user after their manual build. See [login-review-results.md](login-review-results.md) for47/47 automated tests, static checks and17/17 physical-phone groups. The original preparation notes below are retained as history. The implementation request separately authorizes source/dependency/native changes; it does not override the deferred test execution. No Jest, TypeScript, lint, build, live login or device test was run. Prettier formatting and source review do not count as verification passes.
+Latest follow-up:42/42 automated tests and static checks passed after removing five obsolete compatibility cases for the fresh app. See [login-review-results.md](login-review-results.md) for the earlier47-test/17-phone-group run and the current cleanup scope. The later basic phone repeat passed4/4 checks. The original preparation notes below are retained as history. The implementation request separately authorizes source/dependency/native changes; it does not override the deferred test execution. No Jest, TypeScript, lint, build, live login or device test was run. Prettier formatting and source review do not count as verification passes.
 
 ## Prepared automated suites
 
@@ -8,9 +8,9 @@ Latest mode: sync-and-run, authorized by the user after their manual build. See 
 | --- | --- | --- |
 | __tests__/Login.test.tsx | Empty inputs, exact field errors/red outlines, no API on invalid input, eye toggle, preserved password, repeat taps, disabled controls/spinner, 400/offline/save errors, retry, late response, no secret logging | NOT RUN |
 | __tests__/Api.test.ts | Public login payload, response whitelist/validation, current Bearer token for protected calls, no stale cached header, 400 vs connection classification | NOT RUN |
-| __tests__/Token.test.ts | Common app/session credential, readable legacy numeric account, missing/invalid/false/native failure cases, idempotent deletion | NOT RUN |
-| __tests__/Storage.test.ts | Six-field common-key whitelist on save/restore, corrupt profiles, legacy pointer/profile migration and identity checks, inspection-key retention | NOT RUN |
-| __tests__/AuthContext.test.tsx | Persist-before-publish, complete/missing session halves, legacy-profile migration, restore errors, MMKV rollback, logout/native failure, two-user retention | NOT RUN |
+| __tests__/Token.test.ts | Common app/session credential, missing/invalid/false/native failure cases, idempotent deletion | NOT RUN |
+| __tests__/Storage.test.ts | Six-field common-key whitelist on save/restore, corrupt/invalid profiles, exact single-key logout, inspection-key retention | NOT RUN |
+| __tests__/AuthContext.test.tsx | Persist-before-publish, complete/missing session halves, restore errors, MMKV rollback, logout/native failure, two-user retention | NOT RUN |
 | __tests__/App.test.tsx | Logo and ActivityIndicator throughout delayed Keychain read, no Login flash, direct restored Home, real navigation auth-tree transition and Profile logout | NOT RUN |
 
 The one prior starter smoke case was replaced because App no longer renders NewAppScreen. Existing Jest infrastructure is reused; no new test framework was installed. Native storage/icons/safe area are mocked; navigation remains real in the App suite. Synthetic fixtures use example.invalid and test tokens, not saved real credentials.
@@ -48,7 +48,7 @@ Before execution, refresh source/test/config fingerprints and compare any change
 
 ## Common-session follow-up cases
 
-App's deferred Keychain test now asserts the splash ActivityIndicator is present while the promise is pending and disappears when Login appears. The common profile is stored as one JSON value; no active-pointer write is expected. Legacy development credentials/pointer-profile restoration and cleanup are prepared cases so the schema change does not unnecessarily lose an existing login. Both users' inspection keys must survive migration and logout. Native migration behavior and actual splash timing still need execution; a fast Keychain read may make the splash brief because no fixed delay is imposed. All follow-up cases are NOT RUN.
+App's deferred Keychain test now asserts the splash ActivityIndicator is present while the promise is pending and disappears when Login appears. The common profile is stored as one JSON value; no active-pointer write is expected. The fresh-app clarification removes the former development-format migration/cleanup cases. Both users' inspection keys must survive logout. Actual splash timing needs native execution; a fast Keychain read may make the splash brief because no fixed delay is imposed. All follow-up cases are NOT RUN.
 
 ## Limited visual comparison observation
 
@@ -57,3 +57,11 @@ The later user request to compare Login with its mockup authorized read-only scr
 ## Executed follow-up
 
 All six suites passed47/47 cases; TypeScript, ESLint (zero warnings/errors) and formatting passed. Physical-phone cases passed17/17 groups, including splash/loading recordings, two users, real restart/logout, offline/400,48dp controls and larger-text/keyboard layout. Only the physical phone was used per the latest instruction. The earlier NOT RUN entries are preparation history, not current results. Coverage limits and restored settings are detailed in login-review-results.md.
+
+## Fresh-app cleanup results
+
+Verification for this cleanup:42/42 tests in6 suites, TypeScript, ESLint (zero warnings/errors), Prettier and diff whitespace passed. Five compatibility-only cases were removed because their behavior is no longer required; remaining coverage was retained, with exact common-key cleanup and invalid scalar-profile assertions. The earlier47-test/17-phone-group report belongs to e0c79b3. No native build was performed by the agent. A later basic phone repeat passed4/4 checks; see login-review-results.md.
+
+## Basic phone repeat
+
+The user then requested only a basic physical-phone repeat:4/4 checks passed on the Samsung SM-G965U (Android10): logged-out startup, real DummyJSON login with Home/Profile identity, restored login after an actual process restart, and logout remaining effective after another restart. Current Metro Storage source was verified to contain common-key cleanup and no legacy lookup. Settings stayed unchanged; finished signed out. No emulator, native build by the agent or broader offline/layout/two-user rerun. Existing42-test/static results remain valid for the unchanged source.

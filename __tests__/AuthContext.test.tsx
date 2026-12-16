@@ -153,17 +153,3 @@ test('native logout failure is surfaced rather than reporting a successful sign-
   expect(auth.user).toEqual(user);
   expect(getSavedUser()).toEqual(user);
 });
-
-test('restores the published development session while migrating its old profile key', async () => {
-  await Keychain.setGenericPassword('1', 'legacy-token', {
-    service: StaticVariables.KEYCHAIN_SERVICE,
-  });
-  storage.set(StaticVariables.STORAGE_KEY_USER, '1');
-  storage.set('user.1', JSON.stringify(user));
-  await mount();
-  expect(auth.user).toEqual(user);
-  expect(
-    JSON.parse(storage.getString(StaticVariables.STORAGE_KEY_USER)!),
-  ).toEqual(user);
-  expect(storage.getString('user.1')).toBeUndefined();
-});

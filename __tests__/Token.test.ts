@@ -46,11 +46,6 @@ test('clear failure does not pretend an existing credential is gone', async () =
   );
 });
 
-test('keeps previously saved development credentials readable under the same service', async () => {
-  await Keychain.setGenericPassword('1', 'legacy-token', options);
-  await expect(getToken()).resolves.toBe('legacy-token');
-});
-
 test('rejects an empty saved credential', async () => {
   await saveToken('token');
   const saved = await Keychain.getGenericPassword(options);

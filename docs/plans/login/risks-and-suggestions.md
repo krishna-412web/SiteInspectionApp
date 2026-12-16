@@ -8,5 +8,5 @@
 - Token expiry/refresh is not specified by this task; restore the local matching pair offline. Do not add refreshToken persistence or /auth/me startup network dependency.
 - User requests tests to be created, not executed. All automated/static/native results remain NOT RUN pending manual build and explicit continuation.
 
-- Revision 2 retains development-session compatibility under the unchanged Keychain service and migrates a legacy pointer/profile into the common MMKV slot. Only the referenced legacy profile is cleaned, preserving inspections/photos. Native write/delete failures can still prevent migration/cleanup; test those failures before claiming persistence acceptance.
+- Fresh-app clarification supersedes revision 2 compatibility: do not migrate numeric profile pointers or look up/delete user.<id>. Only the common session profile is supported. Normal native storage failures still need friendly handling.
 - The splash reflects the real session-check duration; no forced delay guarantees a minimum visible time. Its logo/activity indicator and disappearance need actual Android observation after testing is authorized.

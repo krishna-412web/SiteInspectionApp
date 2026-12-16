@@ -185,3 +185,9 @@ Only one user is logged in at a time: use one app-scoped Keychain token and one 
 ## Login verification follow-up
 
 Latest executed evidence is in [login-review-results.md](login-review-results.md):47 automated cases and17 physical-phone groups passed, with clean TypeScript/ESLint/formatting. User explicitly narrowed native verification to the phone; no emulator run is claimed. Current Login/session/client/theme source has been tested; the whole-app nine-item checklist is still incomplete because inspection/photo workflows and full screens remain later work. The historical source-only NOT RUN table above is superseded for this Login run only. Teammate PR review remains required.
+
+## Fresh-app clarification
+
+The user confirmed this is a fresh app: old token/profile formats need no compatibility support. getSavedUser reads and validates only the six-field profile JSON at loggedInUser; clearUser removes only that key. Removed the numeric-pointer/user.<id> migration and LEGACY_USER_PROFILE_PREFIX. Keychain keeps the same common service/account and token handler; no extra old-account check or migration is needed. Current validation, native error handling, save rollback and per-user inspection/photo retention remain. No legacy key lookup, migration or cleanup should be added for these session handlers.
+
+Fresh-app cleanup verification:42 automated tests/static checks passed; the later user-requested basic phone repeat passed4/4 checks. Broader17-group phone evidence belongs to the earlier revision. See login-review-results.md.

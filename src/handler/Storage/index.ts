@@ -19,20 +19,6 @@ export function getSavedUser(): User | null {
     return null;
   }
   const value: unknown = JSON.parse(saved);
-  if (typeof value === 'number' && Number.isSafeInteger(value) && value > 0) {
-    const key = `${StaticVariables.LEGACY_USER_PROFILE_PREFIX}.${value}`;
-    const legacy = storage.getString(key);
-    if (!legacy) {
-      return null;
-    }
-    const user = getUser(JSON.parse(legacy));
-    if (!user || user.id !== value) {
-      throw new Error('Invalid saved user.');
-    }
-    saveUser(user);
-    storage.remove(key);
-    return user;
-  }
   const user = getUser(value);
   if (!user) {
     throw new Error('Invalid saved user.');
@@ -41,14 +27,5 @@ export function getSavedUser(): User | null {
 }
 
 export function clearUser(): void {
-  const saved = storage.getString(StaticVariables.STORAGE_KEY_USER);
   storage.remove(StaticVariables.STORAGE_KEY_USER);
-  const legacyId = Number(saved);
-  if (
-    Number.isSafeInteger(legacyId) &&
-    legacyId > 0 &&
-    String(legacyId) === saved
-  ) {
-    storage.remove(`${StaticVariables.LEGACY_USER_PROFILE_PREFIX}.${legacyId}`);
-  }
 }

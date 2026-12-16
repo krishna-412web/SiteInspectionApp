@@ -1,5 +1,7 @@
 # Login review and test results — 16 December 2026
 
+Latest follow-up:42 automated tests passed after fresh-app compatibility cleanup; see the final section. The47-test/17-phone-group tables below record the earlier e0c79b3 revision.
+
 Scope: full feature/login implementation and staged/working follow-ups compared with origin/main0a74d67. Read AGENTS.md first, then reviewer guidelines, memory, setup, implementation and prepared cases. User authorized review, testing on the physical Android phone only, and PR creation if successful. No emulator testing or new native build was performed. Existing debug APK and Metro from this checkout were used; distinctive current UI and successful native storage/session behavior confirmed the active feature.
 
 ## Review outcome
@@ -52,10 +54,24 @@ The first offline setup stopped before exercising the app because Samsung's glob
 
 ## Coverage limits and cleanup
 
-Native storage-error/rollback/corrupt-profile/legacy-migration and retained-inspection cases are exercised in the automated suite with native mocks. No inspection UI or photo workflow exists yet, so no native inspection/photo persistence claim is made. Token refresh/expiry is outside the supplied Login scope. The final-project must-have checklist remains incomplete beyond this feature; a passing Login PR is not a claim that the whole app is finished.
+Native storage-error/rollback/corrupt-profile/legacy-migration (removed in the later fresh-app cleanup) and retained-inspection cases are exercised in the automated suite with native mocks. No inspection UI or photo workflow exists yet, so no native inspection/photo persistence claim is made. Token refresh/expiry is outside the supplied Login scope. The final-project must-have checklist remains incomplete beyond this feature; a passing Login PR is not a claim that the whole app is finished.
 
 Finished signed out on empty Login. No app data clear, uninstall, log wipe, inspection-key deletion or photo operation occurred. Temporary recorder/XML device files created by this run were removed. Network/font/density are back to baseline; existing Metro/device remain running. No secrets/token values were copied into reports or source.
 
 Verdict: PASS for the reviewed Login feature and the user-requested physical-phone scope.47/47 automated tests and17/17 native check groups passed. Emulator/iOS and future inspection features are outside this run. Ready for feature PR/teammate review.
 
 Full local logs, screenshots, videos and fingerprints: `/home/bisdev/.codex/test-runs/react-native/SiteInspectionApp/20261216-123509-login-full-review`.
+
+## Fresh-app cleanup verification
+
+The user confirmed this is a fresh app: old token/profile formats need no compatibility support. getSavedUser reads and validates only the six-field profile JSON at loggedInUser; clearUser removes only that key. Removed the numeric-pointer/user.<id> migration and LEGACY_USER_PROFILE_PREFIX. Keychain keeps the same common service/account and token handler; no extra old-account check or migration is needed. Current validation, native error handling, save rollback and per-user inspection/photo retention remain.
+
+Verification for this cleanup:42/42 tests in6 suites, TypeScript, ESLint (zero warnings/errors), Prettier and diff whitespace passed. Five compatibility-only cases were removed because their behavior is no longer required; remaining coverage was retained, with exact common-key cleanup and invalid scalar-profile assertions. The earlier47-test/17-phone-group report belongs to e0c79b3. No native build was performed by the agent. A later basic phone repeat passed4/4 checks; see login-review-results.md.
+
+Logs: `/home/bisdev/.codex/test-runs/react-native/SiteInspectionApp/20261216-fresh-session-cleanup`. This follow-up stays on feature/login for the existing PR3.
+
+## Basic physical-phone repeat before commit
+
+The user then requested only a basic physical-phone repeat:4/4 checks passed on the Samsung SM-G965U (Android10): logged-out startup, real DummyJSON login with Home/Profile identity, restored login after an actual process restart, and logout remaining effective after another restart. Current Metro Storage source was verified to contain common-key cleanup and no legacy lookup. Settings stayed unchanged; finished signed out. No emulator, native build by the agent or broader offline/layout/two-user rerun. Existing42-test/static results remain valid for the unchanged source.
+
+Screenshots and native XML were inspected. The final-process log repeated the previously observed nonfatal ReactNoCrashSoftException during onWindowFocusChange before the React context was ready; the app continued and all smoke assertions passed. No suppression or product change was introduced. No app data clear, uninstall, log wipe or inspection/photo operation occurred; only this run's temporary XML was removed. Evidence: `/home/bisdev/.codex/test-runs/react-native/SiteInspectionApp/20261216-152925-fresh-session-phone-smoke`.
