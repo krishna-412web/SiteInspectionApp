@@ -42,16 +42,25 @@ test('uses one configured client and posts exact credentials without attaching a
   expect(getToken).not.toHaveBeenCalled();
 });
 
-test('reads Keychain for each authenticated request so logout cannot leave a cached bearer token', async () => {
-  await api.get('/auth/me');
+test.each(['/products', '/auth/me'])(
+  'does not automatically read Keychain or inject Authorization for %s',
+  async url => {
+    await api.get(url);
+    expect(
+      AxiosHeaders.from(adapter.mock.calls[0][0].headers).get('Authorization'),
+    ).toBeUndefined();
+    expect(getToken).not.toHaveBeenCalled();
+  },
+);
+
+test('preserves an Authorization header explicitly supplied by the caller', async () => {
+  await api.get('/auth/me', {
+    headers: { Authorization: 'Bearer caller-supplied-token' },
+  });
   expect(
     AxiosHeaders.from(adapter.mock.calls[0][0].headers).get('Authorization'),
-  ).toBe('Bearer test-token');
-  jest.mocked(getToken).mockResolvedValueOnce(null);
-  await api.get('/auth/me');
-  expect(
-    AxiosHeaders.from(adapter.mock.calls[1][0].headers).get('Authorization'),
-  ).toBeUndefined();
+  ).toBe('Bearer caller-supplied-token');
+  expect(getToken).not.toHaveBeenCalled();
 });
 
 test.each([

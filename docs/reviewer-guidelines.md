@@ -1,6 +1,25 @@
 # Reviewer guidelines — Site Inspection final project
 
+## Latest executed follow-up verification
+
+115/115 Jest tests in 13 suites, TypeScript, ESLint with zero warnings/errors, formatting and 14 physical-phone check groups passed for the current shared-array/Home/API follow-ups. Full current results, corrections and coverage limits: [inspection-followup-review-results.md](inspection-followup-review-results.md). Earlier NOT RUN statements describe preparation; previous94/25 results describe the parent revision.
+
+
 Recorded 16 December 2026 from the reviewer's introduction, Start here, screen rules, must-have checklist and final-project text pasted by the user. This is the current requirements reference. The latest explicit deadline and instructions supersede earlier task summaries. These are supplied requirements, not a claim that the app implements them or that APIs were exercised.
+
+## Current user override — remove automatic token injection
+
+The user explicitly requested removing the Axios request interceptor after checking DummyJSON authentication requirements. The shared Axios client, timeout, login validation and friendly errors remain; no request automatically reads Keychain or adds a bearer header. This overrides the reviewer's original m6 token-injection requirement recorded below and supersedes the earlier decision to retain the interceptor. This is a user-requested exception, not reviewer approval.
+
+Login accepts credentials and returns tokens; public product APIs do not require bearer authentication. Protected endpoints such as auth/me or auth/RESOURCE require authentication. DummyJSON also supports cookies, so removing the interceptor does not disable native cookie handling. No new protected endpoint or cookie policy is implemented. Token/profile persistence and local inspection storage remain. Official references: [auth](https://dummyjson.com/docs/auth), [resources](https://dummyjson.com/docs), [public products](https://dummyjson.com/docs/products). Updated API request-shape tests are prepared, NOT RUN pending rebuild/readiness.
+
+## Current user override — shared inspection array (17 December 2026)
+
+The user explicitly chose one MMKV `inspections` JSON array for all owners after discussing per-user keys versus filtering. This overrides the reviewer's original separate-key requirement below; it is a user-requested exception, not reviewer approval. Keep the original reviewer text as provenance. Current `readInspections(userId)` parses/validates the whole array and returns only matching `userId` records. Saves reread the whole array, find both `userId` and inspection `id`, and append or splice one record before writing the full array. Never write only the filtered display list.
+
+Profile remains the common `loggedInUser` six-field JSON; accessToken remains only in Keychain. Photos remain private files in `inspection-photos/<userId>`. Logout clears session/profile only and preserves the shared inspection array and photo files. Structure/duplicate-identity checks remain separate from Submit-only required answers. Shared corruption blocks reads/saves for all owners until repaired; preserve bytes and show Retry.
+
+Fresh-install boundary: the user will uninstall/rebuild; no migration or old per-user-key fallback is implemented. No dependency/native change is required. Prepared tests, TypeScript/lint and phone checks for this revision are NOT RUN; earlier green workflow results apply to 4aca7a0 only. See [the approved plan](plans/shared-inspection-storage/plan.md).
 
 ## Deadline and scope
 
@@ -191,3 +210,13 @@ Latest executed evidence is in [login-review-results.md](login-review-results.md
 The user confirmed this is a fresh app: old token/profile formats need no compatibility support. getSavedUser reads and validates only the six-field profile JSON at loggedInUser; clearUser removes only that key. Removed the numeric-pointer/user.<id> migration and LEGACY_USER_PROFILE_PREFIX. Keychain keeps the same common service/account and token handler; no extra old-account check or migration is needed. Current validation, native error handling, save rollback and per-user inspection/photo retention remain. No legacy key lookup, migration or cleanup should be added for these session handlers.
 
 Fresh-app cleanup verification:42 automated tests/static checks passed; the later user-requested basic phone repeat passed4/4 checks. Broader17-group phone evidence belongs to the earlier revision. See login-review-results.md.
+
+## Inspection list/form implementation follow-up (17 December 2026)
+
+The supplied detailed list/form task refines the requirements: focus/pull reads, one grouped FlashList, one local-copy form, Submit-only plain validateInspection, same-record/timestamp saves, preview/edit via setParams, guarded unsaved Back, camera/settings and gallery multi-select append with persistent per-user copies. File removal must preserve saved versions when edits are discarded: saved files are removed only after a committed save and no remaining reference; unsaved imports can be removed immediately. Optional upload/Redux remain excluded.
+
+Source implementation and six new test suites are prepared on feature/inspection-workflow; see inspections-implementation.md and inspections-testing.md. The shared Home/list owner and all four form modes now exist in source. Every current automated/static/native verification remains NOT RUN until the user's manual rebuild and continuation. Do not increase must-have completion counts from source review alone or reuse the Login result as inspection evidence.
+
+## Inspection workflow executed verification
+
+Final verification:94/94 Jest tests across12 suites, TypeScript, ESLint (zero errors/warnings), Prettier and whitespace checks passed;25 physical-phone check groups passed on Samsung SM-G965U/Android10. The first nested-photo removal tap after editing Site is fixed with keyboardShouldPersistTaps="handled" on the horizontal photo scroller. User-owned settings and all5 original photo files were preserved; temporary external fixtures were removed. Finished signed out. Earlier NOT RUN records describe preparation, not the latest result. See inspections-review-results.md for the precise platform/layer limits and retained QA data. Teammate review is still required; no optional upload/Redux or other feature was added.

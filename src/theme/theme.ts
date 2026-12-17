@@ -42,6 +42,10 @@ export const theme = {
   },
   size: {
     touchTarget: 48,
+    photo: 112,
+    emptySymbol: 96,
+    emptyIcon: 36,
+    listBottomSpace: 96,
     brand: 56,
     brandIcon: 24,
   },
