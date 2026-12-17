@@ -1,22 +1,11 @@
 import axios from 'axios';
 import ConfigSettings from '../../preference/ConfigSettings';
-import { getToken } from '../../handler/Token';
 import { getUser } from '../../types/User';
 import type { LoginResponse } from './types';
 
 export const api = axios.create({
   baseURL: ConfigSettings.baseUrl,
   timeout: 10000,
-});
-
-api.interceptors.request.use(async config => {
-  if (config.url !== '/auth/login') {
-    const saved = await getToken();
-    if (saved) {
-      config.headers.set('Authorization', `Bearer ${saved}`);
-    }
-  }
-  return config;
 });
 
 export async function loginUser(

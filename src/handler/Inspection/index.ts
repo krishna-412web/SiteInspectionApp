@@ -42,7 +42,7 @@ function isDate(value: unknown): value is string {
   return typeof value === 'string' && Number.isFinite(Date.parse(value));
 }
 
-function isInspection(value: unknown, userId: number): value is Inspection {
+function isInspection(value: unknown): value is Inspection {
   if (!value || typeof value !== 'object') {
     return false;
   }
@@ -50,7 +50,9 @@ function isInspection(value: unknown, userId: number): value is Inspection {
   return (
     typeof item.id === 'string' &&
     item.id.length > 0 &&
-    item.userId === userId &&
+    typeof item.userId === 'number' &&
+    Number.isSafeInteger(item.userId) &&
+    item.userId > 0 &&
     typeof item.site === 'string' &&
     (item.safe === null || typeof item.safe === 'boolean') &&
     Array.isArray(item.photos) &&
@@ -63,25 +65,28 @@ function isInspection(value: unknown, userId: number): value is Inspection {
   );
 }
 
-export function readInspections(userId: number): Inspection[] {
-  if (!Number.isSafeInteger(userId) || userId <= 0) {
-    throw new Error('Invalid inspection owner.');
-  }
-  const saved = storage.getString(
-    `${StaticVariables.STORAGE_KEY_INSPECTIONS}.${userId}`,
-  );
+function readSavedInspections(): Inspection[] {
+  const saved = storage.getString(StaticVariables.STORAGE_KEY_INSPECTIONS);
   if (saved === undefined) {
     return [];
   }
   const items: unknown = JSON.parse(saved);
   if (
     !Array.isArray(items) ||
-    !items.every(item => isInspection(item, userId)) ||
-    new Set(items.map(item => item.id)).size !== items.length
+    !items.every(isInspection) ||
+    new Set(items.map(item => `${item.userId}.${item.id}`)).size !==
+      items.length
   ) {
     throw new Error('Invalid saved inspections.');
   }
   return items;
+}
+
+export function readInspections(userId: number): Inspection[] {
+  if (!Number.isSafeInteger(userId) || userId <= 0) {
+    throw new Error('Invalid inspection owner.');
+  }
+  return readSavedInspections().filter(item => item.userId === userId);
 }
 
 export function persistInspection(
@@ -89,11 +94,14 @@ export function persistInspection(
   input: Inspection,
   action: InspectionAction,
 ): Inspection {
-  if (!isInspection(input, userId)) {
+  if (!isInspection(input) || input.userId !== userId) {
     throw new Error('Invalid inspection.');
   }
-  const items = readInspections(userId);
-  const previous = items.find(item => item.id === input.id);
+  const items = readSavedInspections();
+  const index = items.findIndex(
+    item => item.id === input.id && item.userId === userId,
+  );
+  const previous = items[index];
   if (
     (action === 'edit' && previous?.status !== 'submitted') ||
     (action !== 'edit' && previous?.status === 'submitted')
@@ -116,13 +124,12 @@ export function persistInspection(
       ? {}
       : { submittedAt: previous?.submittedAt ?? now }),
   };
-  const next = previous
-    ? items.map(item => (item.id === saved.id ? saved : item))
-    : [...items, saved];
-  storage.set(
-    `${StaticVariables.STORAGE_KEY_INSPECTIONS}.${userId}`,
-    JSON.stringify(next),
-  );
+  if (index === -1) {
+    items.push(saved);
+  } else {
+    items.splice(index, 1, saved);
+  }
+  storage.set(StaticVariables.STORAGE_KEY_INSPECTIONS, JSON.stringify(items));
   return saved;
 }
 

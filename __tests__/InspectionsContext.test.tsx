@@ -39,34 +39,31 @@ async function mount() {
 
 test('refresh sees actual saved changes and failed reads keep bytes available for retry', async () => {
   await mount();
-  storage.set('inspections.1', '{broken');
+  storage.set('inspections', '{broken');
   await ReactTestRenderer.act(async () => state.refresh());
   expect(state.error).toBe("Couldn't read your inspections");
   expect(state.inspections).toEqual([]);
-  expect(storage.getString('inspections.1')).toBe('{broken');
-  storage.set('inspections.1', JSON.stringify([draft]));
+  expect(storage.getString('inspections')).toBe('{broken');
+  storage.set('inspections', JSON.stringify([draft]));
   await ReactTestRenderer.act(async () => state.refresh());
   expect(state.error).toBeNull();
   expect(state.inspections).toEqual([draft]);
 });
 
 test('loading a working copy never lets unsaved edits mutate shared or persistent records', async () => {
-  storage.set('inspections.1', JSON.stringify([draft]));
+  storage.set('inspections', JSON.stringify([draft]));
   await mount();
   await ReactTestRenderer.act(async () => state.refresh());
   const copy = state.getInspection(draft.id);
   copy.site = 'Unsaved';
   copy.photos.push('unsaved-path');
   expect(state.inspections).toEqual([draft]);
-  expect(JSON.parse(storage.getString('inspections.1')!)).toEqual([draft]);
+  expect(JSON.parse(storage.getString('inspections')!)).toEqual([draft]);
 });
 
 test('per-user provider remount cannot expose the previous owner records', async () => {
-  storage.set('inspections.1', JSON.stringify([draft]));
-  storage.set(
-    `inspections.${otherUser.id}`,
-    JSON.stringify([{ ...draft, userId: otherUser.id, id: 'other' }]),
-  );
+  const other = { ...draft, userId: otherUser.id, id: 'other' };
+  storage.set('inspections', JSON.stringify([draft, other]));
   await mount();
   await ReactTestRenderer.act(async () => state.refresh());
   expect(state.inspections[0].userId).toBe(1);
@@ -83,9 +80,8 @@ test('per-user provider remount cannot expose the previous owner records', async
   expect(state.inspections).toEqual([]);
   expect(() => state.getInspection(draft.id)).toThrow();
   await ReactTestRenderer.act(async () => state.refresh());
-  expect(state.inspections.every(item => item.userId === otherUser.id)).toBe(
-    true,
-  );
+  expect(state.inspections).toEqual([other]);
+  expect(JSON.parse(storage.getString('inspections')!)).toEqual([draft, other]);
 });
 
 test('logout can remove the protected subtree without reading an invalid owner during navigation teardown', async () => {
@@ -101,5 +97,18 @@ test('logout can remove the protected subtree without reading an invalid owner d
     ),
   );
   expect(app.toJSON()).toBeNull();
-  expect(storage.getString).not.toHaveBeenCalledWith('inspections.0');
+  expect(storage.getString).not.toHaveBeenCalled();
+});
+
+test('a duplicate ID belonging to another owner never becomes the current working copy', async () => {
+  const other = { ...draft, userId: otherUser.id, site: 'Other owner site' };
+  storage.set('inspections', JSON.stringify([other, draft]));
+  await mount();
+  expect(state.getInspection(draft.id)).toEqual(draft);
+  let saved!: ReturnType<typeof state.saveInspection>;
+  await ReactTestRenderer.act(async () => {
+    saved = state.saveInspection({ ...draft, site: 'Own changes' }, 'draft');
+  });
+  expect(state.inspections).toEqual([saved]);
+  expect(JSON.parse(storage.getString('inspections')!)).toEqual([other, saved]);
 });

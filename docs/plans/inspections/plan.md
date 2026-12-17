@@ -20,3 +20,21 @@ Acceptance: per-user persistence/logout retention, corrupt-storage retry without
 ## Executed continuation
 
 User authorized testing and PR against main on success, then local teaching artifact. Final verification:94/94 Jest tests across12 suites, TypeScript, ESLint (zero errors/warnings), Prettier and whitespace checks passed;25 physical-phone check groups passed on Samsung SM-G965U/Android10. The first nested-photo removal tap after editing Site is fixed with keyboardShouldPersistTaps="handled" on the horizontal photo scroller. User-owned settings and all5 original photo files were preserved; temporary external fixtures were removed. Finished signed out. Earlier NOT RUN records describe preparation, not the latest result. Full review evidence and remaining scope limits: ../../inspections-review-results.md.
+
+## Home FlatList and focus/blur follow-up — approved
+
+The user's latest request authorizes Home's recent list conversion and refreshed data when Home/InspectionList gains focus. Keep this work on feature/inspection-workflow, preserving the staged shared-storage changes. Existing login/splash, four form modes, photo persistence and shared-array owner isolation have been reviewed in current docs/source; their pending verification remains pending.
+
+Minimum implementation: replace Home's ScrollView/map with one FlatList. Put greeting, counts, actions and Recent in ListHeaderComponent, rows in renderItem, and empty text in ListEmptyComponent. Keep the four-most-recent limit, shared InspectionRow, sorting and all route actions. Reuse the existing theme/styles. Both screens already use memoized useFocusEffect(refresh); retain it because installed navigation source subscribes to focus/blur and unsubscribes on unmount. MMKV refresh is synchronous, so no blur-time data read or no-op cleanup is needed.
+
+Prepare __tests__/Home.test.tsx for header/list ordering, four-row limit, route actions, empty/error/retry. Extend InspectionNavigation.test.tsx using real navigators for tab blur/refocus: change saved data while a screen is hidden, verify it rereads on return, including retry after corrupt storage is repaired. Existing InspectionList refresh/group tests remain. Tests, types/lint and physical-phone checks stay NOT RUN pending the user's manual rebuild/readiness; formatting/source/whitespace checks are separate.
+
+Retain services/Api's request interceptor. It is required by reviewer m6 and attaches the current Keychain token to non-login requests. Login skips it; local inspections never use Axios. No new API, token refresh, response interceptor, dependency or native/UI style change is needed. Update memory, implementation/testing notes and the local guide for this follow-up.
+
+## Remove automatic bearer injection — approved user follow-up
+
+User explicitly requests removing the Axios request interceptor after checking DummyJSON's token requirements. This supersedes the earlier choice to keep reviewer m6 token injection. Stay on feature/inspection-workflow and preserve all staged shared-storage and Home changes. Remove only the getToken import and request-interceptor registration from services/Api; keep the shared baseURL/timeout client, login response validation and error helpers. Existing auth/token/profile persistence is not changed. Update Api.test request-shape coverage: login/public/protected requests do not automatically read Keychain or add Authorization; explicitly supplied caller headers still pass through. Adapter mocks do not assert that a protected endpoint works anonymously.
+
+DummyJSON docs verify login without bearer, public product reads without bearer, protected auth/me using a bearer token, and cookie-based authentication. Installed RN XHR defaults withCredentials to true and Axios leaves it alone unless configured; removal of header injection does not promise absence of native auth cookies. Do not add cookie configuration/cleanup or protected API calls without a separate requirement.
+
+Record the user override in reviewer notes and current implementation/memory/learning docs. Tests/type/lint/build/device checks remain NOT RUN until the user's rebuild/readiness. Source/format/whitespace and artifact syntax review are preparation only. No package change, compatibility work, commit, push or PR action.

@@ -1,4 +1,42 @@
-# Inspection workflow testing — executed results available
+# Inspection workflow testing — latest follow-ups verified
+
+## Latest executed follow-up verification
+
+115/115 Jest tests in 13 suites, TypeScript, ESLint with zero warnings/errors, formatting and 14 physical-phone check groups passed for the current shared-array/Home/API follow-ups. Full current results, corrections and coverage limits: [inspection-followup-review-results.md](inspection-followup-review-results.md). Earlier NOT RUN statements describe preparation; previous94/25 results describe the parent revision.
+
+
+## Request-interceptor removal — prepared, NOT RUN
+
+Api.test.ts now checks the shared baseURL/timeout and exact login body; no automatic Authorization/Keychain read for login or public/protected URL requests; explicit caller headers pass through; invalid login bodies and error classification remain covered. All requests use a controlled adapter, so no network request or protected-server authentication claim is made. Native cookie behavior is not covered by this mock. Keep the full post-rebuild test/type/lint/physical-phone handoff below; no test execution was requested in this follow-up.
+
+
+## Home FlatList / focus follow-up — prepared, NOT RUN
+
+New Home.test.tsx: one FlatList, four newest rows and no mutation, header identity/count labels/actions, row draft/preview routing, stable keys, new/see-all routes, empty prompt and error hiding stale data with Retry. Extended InspectionNavigation.test.tsx uses actual navigators to verify Home and InspectionList blur/refocus: no inspection read on blur, current-user data reread on return after MMKV changes, and read-error recovery after repair. Unit Home rendering uses a focus-hook boundary mock; the navigation suite supplies the real focus/blur lifecycle.
+
+After the user's rebuild/readiness, run the full Jest/type/lint commands below and phone-check both tab returns, form return, header/row scrolling at narrow width/larger font, four recent rows, empty/error and all Home entry points. These checks have not been executed for this follow-up. The later API follow-up removes automatic token injection and updates its request-shape assertions; see the current API section above.
+
+
+## Current revision handoff — feature/inspection-workflow
+
+The user requested implementation and prepared tests before their manual uninstall/rebuild. The storage format is now one MMKV `inspections` array; old per-user keys are not migrated. The user owns the uninstall/rebuild. No agent build, device action, dependency audit or test execution is requested now.
+
+Prepared changes in six suites:
+
+| Suite | New/updated acceptance coverage | Current result |
+| --- | --- | --- |
+| Inspection.test.ts | Shared key, owner-filtered reads, full-array append/update/submit, same ID across owners, forged owner/guessed edit refusal, duplicate owner-ID identity, corruption anywhere, invalid owner, missing storage, failed write preservation | NOT RUN |
+| InspectionsContext.test.tsx | Current-user copies/refresh, Retry preserves bytes, provider switch, same ID under two owners, no storage read during logout teardown | NOT RUN |
+| ChecklistForm.test.tsx | Shared fixtures for existing modes/photo lifecycle; guessed other-owner ID and real edit preserve another owner's record/photo | NOT RUN |
+| InspectionNavigation.test.tsx | Home new/save and submitted preview/edit preserve another owner in the shared array | NOT RUN |
+| Storage.test.ts | Profile-only cleanup preserves the combined inspection JSON | NOT RUN |
+| AuthContext.test.tsx | Incomplete session cleanup/logout keep shared bytes; switching and restoring user session filters by correct owner | NOT RUN |
+
+After the fresh app is rebuilt and the user authorizes continuation: run `npm test -- --runInBand`, `node node_modules/typescript/bin/tsc --noEmit`, and `npm run lint`. Then use only the physical Android phone: Emily creates a draft/submission/photos; logout → Michael creates different work; switch/restart each account; edit/submit one owner's existing record and confirm both lists/photos survive. Recheck cancel/preview/photo cleanup because they consume scoped reads. Corrupt collection/native write failures use controlled automated fixtures, not damage to actual phone data.
+
+Formatting, source review and Git whitespace review are preparation only; no green app-test or static-check claim applies yet. The old 94-test/25-phone-group result below belongs to parent `4aca7a0`, before this storage change. Do not use it as acceptance for the new format.
+
+## Historical workflow verification — 4aca7a0
 
 Final verification:94/94 Jest tests across12 suites, TypeScript, ESLint (zero errors/warnings), Prettier and whitespace checks passed;25 physical-phone check groups passed on Samsung SM-G965U/Android10. The first nested-photo removal tap after editing Site is fixed with keyboardShouldPersistTaps="handled" on the horizontal photo scroller. User-owned settings and all5 original photo files were preserved; temporary external fixtures were removed. Finished signed out. Earlier NOT RUN records describe preparation, not the latest result. See [inspections-review-results.md](inspections-review-results.md). The original preparation and future-case matrix below are retained as history; the executed report is authoritative.
 

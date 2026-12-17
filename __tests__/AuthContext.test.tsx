@@ -7,6 +7,8 @@ import { getSavedUser, saveUser, storage } from '../src/handler/Storage';
 import { getToken, saveToken } from '../src/handler/Token';
 import StaticVariables from '../src/preference/StaticVariables';
 import { deferred, otherUser, user } from '../testUtils/auth';
+import { draft, submitted } from '../testUtils/inspections';
+import { readInspections } from '../src/handler/Inspection';
 
 let auth: ReturnType<typeof useAuth>;
 let app: ReactTestRenderer.ReactTestRenderer | undefined;
@@ -63,8 +65,11 @@ test('restores a matching pair without a network call', async () => {
 test.each(['token only', 'user only'])(
   'does not authenticate %s and clears only incomplete session data',
   async mode => {
-    storage.set('inspections.1', 'keep-first');
-    storage.set('inspections.2', 'keep-second');
+    const saved = JSON.stringify([
+      draft,
+      { ...submitted, userId: otherUser.id },
+    ]);
+    storage.set(StaticVariables.STORAGE_KEY_INSPECTIONS, saved);
     if (mode !== 'user only') {
       await saveToken('token');
     }
@@ -75,8 +80,9 @@ test.each(['token only', 'user only'])(
     expect(auth.user).toBeNull();
     expect(auth.isRestoring).toBe(false);
     expect(getSavedUser()).toBeNull();
-    expect(storage.getString('inspections.1')).toBe('keep-first');
-    expect(storage.getString('inspections.2')).toBe('keep-second');
+    expect(storage.getString(StaticVariables.STORAGE_KEY_INSPECTIONS)).toBe(
+      saved,
+    );
   },
 );
 
@@ -117,16 +123,17 @@ test('MMKV profile failure rolls back the token and never authenticates', async 
 
 test('logout removes the token/common profile but leaves every inspection/photo path intact for either user', async () => {
   await mount();
-  storage.set(
-    'inspections.1',
-    JSON.stringify([{ photos: ['/documents/first.jpg'] }]),
-  );
-  storage.set(
-    'inspections.2',
-    JSON.stringify([{ photos: ['/documents/second.jpg'] }]),
-  );
-  const first = storage.getString('inspections.1');
-  const second = storage.getString('inspections.2');
+  const first = {
+    ...draft,
+    photos: ['/documents/inspection-photos/1/first.jpg'],
+  };
+  const other = {
+    ...submitted,
+    userId: otherUser.id,
+    photos: ['/documents/inspection-photos/2/second.jpg'],
+  };
+  const saved = JSON.stringify([first, other]);
+  storage.set(StaticVariables.STORAGE_KEY_INSPECTIONS, saved);
   await ReactTestRenderer.act(async () => auth.signIn(user, 'first-token'));
   await ReactTestRenderer.act(async () => auth.signOut());
   expect(auth.user).toBeNull();
@@ -136,8 +143,10 @@ test('logout removes the token/common profile but leaves every inspection/photo 
     auth.signIn(otherUser, 'second-token'),
   );
   expect(auth.user).toEqual(otherUser);
-  expect(storage.getString('inspections.1')).toBe(first);
-  expect(storage.getString('inspections.2')).toBe(second);
+  expect(storage.getString(StaticVariables.STORAGE_KEY_INSPECTIONS)).toBe(
+    saved,
+  );
+  expect(readInspections(auth.user!.id)).toEqual([other]);
   expect(storage.clearAll).not.toHaveBeenCalled();
 });
 
@@ -152,4 +161,26 @@ test('native logout failure is surfaced rather than reporting a successful sign-
   });
   expect(auth.user).toEqual(user);
   expect(getSavedUser()).toEqual(user);
+});
+
+test('restoring each saved session filters the same retained inspection array by its user ID', async () => {
+  const other = { ...submitted, userId: otherUser.id };
+  const saved = JSON.stringify([draft, other]);
+  storage.set(StaticVariables.STORAGE_KEY_INSPECTIONS, saved);
+  saveUser(user);
+  await saveToken('first-token');
+  await mount();
+  expect(readInspections(auth.user!.id)).toEqual([draft]);
+  await ReactTestRenderer.act(async () => auth.signOut());
+  await ReactTestRenderer.act(async () =>
+    auth.signIn(otherUser, 'second-token'),
+  );
+  await ReactTestRenderer.act(async () => app!.unmount());
+  app = undefined;
+  await mount();
+  expect(auth.user).toEqual(otherUser);
+  expect(readInspections(auth.user!.id)).toEqual([other]);
+  expect(storage.getString(StaticVariables.STORAGE_KEY_INSPECTIONS)).toBe(
+    saved,
+  );
 });

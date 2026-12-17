@@ -6,6 +6,7 @@ import {
 } from '../src/handler/Storage';
 import StaticVariables from '../src/preference/StaticVariables';
 import { user } from '../testUtils/auth';
+import { draft, submitted } from '../testUtils/inspections';
 
 const key = StaticVariables.STORAGE_KEY_USER;
 
@@ -25,15 +26,16 @@ test('stores only six profile fields directly in the one common session key', ()
   expect(storage.getString(key)).not.toContain('must-not-save');
 });
 
-test('logout removes the common profile while preserving each user inspection list', () => {
-  storage.set('inspections.1', 'saved-first');
-  storage.set('inspections.2', 'saved-second');
+test('logout removes the common profile while preserving the shared inspection array', () => {
+  const saved = JSON.stringify([draft, { ...submitted, userId: 2 }]);
+  storage.set(StaticVariables.STORAGE_KEY_INSPECTIONS, saved);
   saveUser(user);
   clearUser();
   expect(getSavedUser()).toBeNull();
   expect(storage.getString(key)).toBeUndefined();
-  expect(storage.getString('inspections.1')).toBe('saved-first');
-  expect(storage.getString('inspections.2')).toBe('saved-second');
+  expect(storage.getString(StaticVariables.STORAGE_KEY_INSPECTIONS)).toBe(
+    saved,
+  );
   expect(storage.clearAll).not.toHaveBeenCalled();
   expect(storage.remove).toHaveBeenCalledTimes(1);
   expect(storage.remove).toHaveBeenCalledWith(key);

@@ -1,12 +1,15 @@
 import React from 'react';
-import { Text, TextInput } from 'react-native';
+import { FlatList, Text, TextInput } from 'react-native';
 import ReactTestRenderer from 'react-test-renderer';
 import App from '../App';
 import ChecklistForm from '../src/modules/ChecklistForm';
+import Home from '../src/modules/Home';
+import InspectionList from '../src/modules/InspectionList';
+import InspectionRow from '../src/components/InspectionRow';
 import { saveUser, storage } from '../src/handler/Storage';
 import { saveToken } from '../src/handler/Token';
 import { user } from '../testUtils/auth';
-import { submitted } from '../testUtils/inspections';
+import { draft, submitted } from '../testUtils/inspections';
 
 let app: ReactTestRenderer.ReactTestRenderer;
 afterEach(async () => {
@@ -48,6 +51,8 @@ async function press(label: string) {
 }
 
 test('Home new entry has a list underneath; save returns to list and reopening uses draft mode', async () => {
+  const other = { ...submitted, userId: 2, site: 'Other owner site' };
+  storage.set('inspections', JSON.stringify([other]));
   await mount();
   await press('Start new inspection');
   expect(app.root.findByType(ChecklistForm).props.route.params).toEqual({
@@ -55,7 +60,11 @@ test('Home new entry has a list underneath; save returns to list and reopening u
   });
   await press('Save as draft');
   expect(app.root.findAllByType(ChecklistForm)).toHaveLength(0);
-  const saved = JSON.parse(storage.getString('inspections.1')!)[0];
+  const all = JSON.parse(storage.getString('inspections')!);
+  expect(all).toHaveLength(2);
+  expect(all[0]).toEqual(other);
+  const saved = all[1];
+  expect(saved.userId).toBe(user.id);
   await press('No site yet, Not answered yet, In progress');
   expect(app.root.findByType(ChecklistForm).props.route.params).toEqual({
     mode: 'draft',
@@ -64,7 +73,8 @@ test('Home new entry has a list underneath; save returns to list and reopening u
 });
 
 test('submitted row opens one preview screen; Edit and Save changes keep that same route and record', async () => {
-  storage.set('inspections.1', JSON.stringify([submitted]));
+  const other = { ...submitted, userId: 2, site: 'Other owner site' };
+  storage.set('inspections', JSON.stringify([other, submitted]));
   await mount();
   await press('Inspections tab');
   await press('Block A, Level 2, Not safe, Submitted');
@@ -84,11 +94,65 @@ test('submitted row opens one preview screen; Edit and Save changes keep that sa
   expect(app.root.findByType(ChecklistForm).props.route.params.mode).toBe(
     'preview',
   );
-  expect(JSON.parse(storage.getString('inspections.1')!)).toEqual([
+  expect(JSON.parse(storage.getString('inspections')!)).toEqual([
+    other,
     expect.objectContaining({
       id: submitted.id,
       site: '',
       status: 'submitted',
     }),
   ]);
+});
+
+test('Home blur does not reread storage; refocus reloads current-user recent data', async () => {
+  storage.set('inspections', JSON.stringify([draft]));
+  await mount();
+  expect(app.root.findByType(Home).findByType(FlatList).props.data).toEqual([
+    draft,
+  ]);
+  jest.mocked(storage.getString).mockClear();
+  await press('Profile tab');
+  expect(storage.getString).not.toHaveBeenCalledWith('inspections');
+  const changed = { ...submitted, site: 'Latest saved site' };
+  const other = { ...draft, userId: 2, site: 'Other owner site' };
+  storage.set('inspections', JSON.stringify([changed, other]));
+  expect(storage.getString).not.toHaveBeenCalledWith('inspections');
+  await press('Home tab');
+  expect(storage.getString).toHaveBeenCalledWith('inspections');
+  expect(app.root.findByType(Home).findByType(FlatList).props.data).toEqual([
+    changed,
+  ]);
+});
+
+test('InspectionList refocus rereads saved data and recovers from a repaired shared collection', async () => {
+  storage.set('inspections', JSON.stringify([draft]));
+  await mount();
+  await press('Inspections tab');
+  expect(
+    app.root.findByType(InspectionList).findAllByType(InspectionRow)[0].props
+      .inspection,
+  ).toEqual(draft);
+  jest.mocked(storage.getString).mockClear();
+  await press('Profile tab');
+  expect(storage.getString).not.toHaveBeenCalledWith('inspections');
+  storage.set('inspections', '{broken');
+  await press('Inspections tab');
+  expect(
+    app.root.findByType(InspectionList).findAllByType(InspectionRow),
+  ).toHaveLength(0);
+  expect(
+    app.root
+      .findByType(InspectionList)
+      .findAllByType(Text)
+      .map(node => node.props.children)
+      .join(' '),
+  ).toContain("Couldn't read your inspections");
+  await press('Profile tab');
+  const changed = { ...submitted, site: 'Updated while away' };
+  storage.set('inspections', JSON.stringify([changed]));
+  await press('Inspections tab');
+  expect(
+    app.root.findByType(InspectionList).findAllByType(InspectionRow)[0].props
+      .inspection,
+  ).toEqual(changed);
 });

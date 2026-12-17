@@ -192,7 +192,7 @@ test('Save as draft accepts an empty form without required-field errors', async 
 });
 
 test('existing draft opens exactly as saved and updates the same ID', async () => {
-  storage.set('inspections.1', JSON.stringify([draft]));
+  storage.set('inspections', JSON.stringify([draft]));
   await mount({ mode: 'draft', id: draft.id });
   expect(text()).toContain('Continue inspection');
   expect(app!.root.findByType(TextInput).props.value).toBe(draft.site);
@@ -202,7 +202,7 @@ test('existing draft opens exactly as saved and updates the same ID', async () =
 });
 
 test('preview has immutable fields, no photo controls or remove buttons, and Edit only sets route params', async () => {
-  storage.set('inspections.1', JSON.stringify([submitted]));
+  storage.set('inspections', JSON.stringify([submitted]));
   await mount({ mode: 'preview', id: submitted.id });
   expect(app!.root.findByType(TextInput).props.editable).toBe(false);
   expect(button('No').props.disabled).toBe(true);
@@ -225,7 +225,7 @@ test('preview has immutable fields, no photo controls or remove buttons, and Edi
 });
 
 test('Save changes accepts empty submitted fields, preserves first submission, and returns to preview', async () => {
-  storage.set('inspections.1', JSON.stringify([submitted]));
+  storage.set('inspections', JSON.stringify([submitted]));
   await mount({ mode: 'edit', id: submitted.id });
   await ReactTestRenderer.act(async () =>
     app!.root.findByType(TextInput).props.onChangeText(''),
@@ -243,7 +243,7 @@ test('Save changes accepts empty submitted fields, preserves first submission, a
 });
 
 test('gallery requests unlimited selection, copies every asset and appends without replacing saved photos', async () => {
-  storage.set('inspections.1', JSON.stringify([submitted]));
+  storage.set('inspections', JSON.stringify([submitted]));
   await mount({ mode: 'edit', id: submitted.id });
   const paths = [newPath, '/documents/inspection-photos/1/new2.jpg'];
   jest.mocked(savePhotos).mockResolvedValueOnce(paths);
@@ -261,7 +261,7 @@ test('gallery requests unlimited selection, copies every asset and appends witho
 });
 
 test('confirmed removal of a saved photo is deferred; discarding edits preserves saved data and file', async () => {
-  storage.set('inspections.1', JSON.stringify([submitted]));
+  storage.set('inspections', JSON.stringify([submitted]));
   await mount({ mode: 'edit', id: submitted.id });
   await press('Remove photo 1');
   await dialogAction('Remove');
@@ -279,7 +279,7 @@ test('confirmed removal of a saved photo is deferred; discarding edits preserves
 });
 
 test('successful save removes only detached saved photos; failed save leaves all files and the edited form intact', async () => {
-  storage.set('inspections.1', JSON.stringify([submitted]));
+  storage.set('inspections', JSON.stringify([submitted]));
   await mount({ mode: 'edit', id: submitted.id });
   await press('Remove photo 1');
   await dialogAction('Remove');
@@ -366,7 +366,7 @@ test('late photo-copy completion cleans its copies after unmount without persist
 });
 
 test('another user or invalid route cannot open a guessed ID', async () => {
-  storage.set('inspections.2', JSON.stringify([{ ...submitted, userId: 2 }]));
+  storage.set('inspections', JSON.stringify([{ ...submitted, userId: 2 }]));
   await mount({ mode: 'preview', id: submitted.id });
   expect(text()).toContain("Couldn't open this inspection");
   expect(text()).not.toContain('Block A');
@@ -375,7 +375,7 @@ test('another user or invalid route cannot open a guessed ID', async () => {
 
 test('camera appends its copied asset instead of replacing existing draft photos', async () => {
   storage.set(
-    'inspections.1',
+    'inspections',
     JSON.stringify([{ ...draft, photos: submitted.photos }]),
   );
   const { launchCamera } = require('react-native-image-picker');
@@ -394,7 +394,7 @@ test('camera appends its copied asset instead of replacing existing draft photos
 
 test('a photo still referenced by another saved inspection is never deleted after editing', async () => {
   const shared = { ...draft, photos: submitted.photos };
-  storage.set('inspections.1', JSON.stringify([shared, submitted]));
+  storage.set('inspections', JSON.stringify([shared, submitted]));
   await mount({ mode: 'edit', id: submitted.id });
   await press('Remove photo 1');
   await dialogAction('Remove');
@@ -406,7 +406,7 @@ test('a photo still referenced by another saved inspection is never deleted afte
 });
 
 test('cleanup failure after a successful save does not falsely report that save failed', async () => {
-  storage.set('inspections.1', JSON.stringify([submitted]));
+  storage.set('inspections', JSON.stringify([submitted]));
   await mount({ mode: 'edit', id: submitted.id });
   await press('Remove photo 1');
   await dialogAction('Remove');
@@ -421,7 +421,7 @@ test('cleanup failure after a successful save does not falsely report that save 
 });
 
 test('cancelled picker leaves all saved photos and local edits alone', async () => {
-  storage.set('inspections.1', JSON.stringify([submitted]));
+  storage.set('inspections', JSON.stringify([submitted]));
   await mount({ mode: 'edit', id: submitted.id });
   await press('From gallery');
   expect(savePhotos).not.toHaveBeenCalled();
@@ -431,7 +431,7 @@ test('cancelled picker leaves all saved photos and local edits alone', async () 
 });
 
 test('cancelled removal leaves a saved thumbnail and its file intact', async () => {
-  storage.set('inspections.1', JSON.stringify([submitted]));
+  storage.set('inspections', JSON.stringify([submitted]));
   await mount({ mode: 'edit', id: submitted.id });
   await press('Remove photo 1');
   await dialogAction('Cancel');
@@ -441,7 +441,7 @@ test('cancelled removal leaves a saved thumbnail and its file intact', async () 
 });
 
 test('photo controls retain taps after site editing on Android with a focused input', async () => {
-  storage.set('inspections.1', JSON.stringify([submitted]));
+  storage.set('inspections', JSON.stringify([submitted]));
   await mount({ mode: 'edit', id: submitted.id });
   const photoScroll = app!.root.findAll(
     node =>
@@ -454,4 +454,31 @@ test('photo controls retain taps after site editing on Android with a focused in
   );
   await press('Remove photo 1');
   expect(alert.mock.calls.at(-1)![0]).toBe('Remove this photo?');
+});
+
+test('editing a submission with another owner in the shared array preserves their record and photo path', async () => {
+  const other = {
+    ...submitted,
+    userId: 2,
+    site: 'Other owner site',
+    photos: ['/documents/inspection-photos/2/other.jpg'],
+  };
+  storage.set('inspections', JSON.stringify([other, submitted]));
+  await mount({ mode: 'edit', id: submitted.id });
+  await ReactTestRenderer.act(async () =>
+    app!.root.findByType(TextInput).props.onChangeText('Own edited site'),
+  );
+  await press('Save changes');
+  expect(JSON.parse(storage.getString('inspections')!)).toEqual([
+    other,
+    expect.objectContaining({
+      id: submitted.id,
+      userId: 1,
+      site: 'Own edited site',
+    }),
+  ]);
+  expect(deletePhoto).not.toHaveBeenCalledWith(
+    other.photos[0],
+    expect.anything(),
+  );
 });

@@ -39,7 +39,7 @@ test('an incomplete draft saves, updates and submits the same ID without a dupli
 });
 
 test('Save changes accepts empty fields and preserves first submittedAt and createdAt', () => {
-  storage.set('inspections.1', JSON.stringify([submitted]));
+  storage.set('inspections', JSON.stringify([submitted]));
   const saved = persistInspection(
     1,
     { ...submitted, site: '', safe: null, photos: [] },
@@ -53,13 +53,24 @@ test('Save changes accepts empty fields and preserves first submittedAt and crea
   expect(saved.updatedAt).not.toBe(submitted.updatedAt);
 });
 
-test('read/write scopes keys and owners; another user is never loaded or overwritten', () => {
+test('one shared array is filtered by owner; saving one user retains all other records', () => {
   const other = { ...draft, userId: 2, id: 'other' };
-  storage.set('inspections.2', JSON.stringify([other]));
+  storage.set('inspections', JSON.stringify([other]));
   expect(readInspections(1)).toEqual([]);
-  expect(() => persistInspection(1, other, 'draft')).toThrow();
-  persistInspection(1, draft, 'draft');
   expect(readInspections(2)).toEqual([other]);
+  expect(() => persistInspection(1, other, 'draft')).toThrow();
+  const first = persistInspection(1, draft, 'draft');
+  const second = persistInspection(1, { ...first, site: 'Changed' }, 'draft');
+  expect(readInspections(1)).toEqual([second]);
+  expect(readInspections(2)).toEqual([other]);
+  expect(JSON.parse(storage.getString('inspections')!)).toEqual([
+    other,
+    second,
+  ]);
+  expect(storage.getString).toHaveBeenCalledWith('inspections');
+  expect(
+    jest.mocked(storage.set).mock.calls.every(([key]) => key === 'inspections'),
+  ).toBe(true);
 });
 
 test.each([
@@ -67,27 +78,29 @@ test.each([
   '{}',
   'null',
   '',
-  JSON.stringify([{ ...draft, userId: 2 }]),
+  JSON.stringify([{ ...draft, userId: 0 }]),
+  JSON.stringify([draft, { ...draft, id: 'other', userId: 2, photos: 'bad' }]),
   JSON.stringify([draft, draft]),
 ])(
   'unreadable collection is preserved and never treated as writable empty storage: %s',
   raw => {
-    storage.set('inspections.1', raw);
+    storage.set('inspections', raw);
     expect(() => readInspections(1)).toThrow();
     expect(() => persistInspection(1, draft, 'draft')).toThrow();
-    expect(storage.getString('inspections.1')).toBe(raw);
+    expect(storage.getString('inspections')).toBe(raw);
   },
 );
 
 test('mode mismatches cannot downgrade submitted records or edit drafts', () => {
-  storage.set('inspections.1', JSON.stringify([draft, submitted]));
+  storage.set('inspections', JSON.stringify([draft, submitted]));
   expect(() => persistInspection(1, submitted, 'draft')).toThrow();
   expect(() => persistInspection(1, draft, 'edit')).toThrow();
   expect(readInspections(1)).toEqual([draft, submitted]);
 });
 
 test('native write failure leaves the original saved record untouched', () => {
-  storage.set('inspections.1', JSON.stringify([draft]));
+  const other = { ...submitted, userId: 2 };
+  storage.set('inspections', JSON.stringify([draft, other]));
   jest.mocked(storage.set).mockImplementationOnce(() => {
     throw new Error('disk full');
   });
@@ -95,6 +108,7 @@ test('native write failure leaves the original saved record untouched', () => {
     persistInspection(1, { ...draft, site: 'Changed' }, 'draft'),
   ).toThrow('disk full');
   expect(readInspections(1)).toEqual([draft]);
+  expect(JSON.parse(storage.getString('inspections')!)).toEqual([draft, other]);
 });
 
 test('one grouped list puts drafts first and sorts newest within each group without mutating input', () => {
@@ -113,4 +127,79 @@ test('one grouped list puts drafts first and sorts newest within each group with
     submitted.id,
   ]);
   expect(input).toEqual([submitted, draft, newer]);
+});
+
+test('same inspection ID across owners is valid and edit replaces only the signed-in owner index', () => {
+  const other = { ...submitted, userId: 2, site: 'Other owner' };
+  storage.set('inspections', JSON.stringify([other, draft, submitted]));
+  const input = {
+    ...submitted,
+    site: 'Edited site',
+    photos: [...submitted.photos],
+  };
+  const saved = persistInspection(1, input, 'edit');
+  expect(JSON.parse(storage.getString('inspections')!)).toEqual([
+    other,
+    draft,
+    saved,
+  ]);
+  expect(readInspections(2)).toEqual([other]);
+  expect(readInspections(1)).toEqual([draft, saved]);
+  expect(input.site).toBe('Edited site');
+  expect(input.updatedAt).toBe(submitted.updatedAt);
+  expect(saved.photos).not.toBe(input.photos);
+});
+
+test('a guessed edit ID owned only by someone else cannot be changed or appended', () => {
+  const other = { ...submitted, userId: 2 };
+  const original = JSON.stringify([other]);
+  storage.set('inspections', original);
+  expect(() => persistInspection(1, submitted, 'edit')).toThrow();
+  expect(storage.getString('inspections')).toBe(original);
+  expect(readInspections(1)).toEqual([]);
+});
+
+test('submit updates its draft in the whole array without dropping sibling or other-owner records', () => {
+  const other = { ...submitted, userId: 2, id: draft.id };
+  storage.set('inspections', JSON.stringify([other, draft, submitted]));
+  const saved = persistInspection(
+    1,
+    { ...draft, safe: false, photos: submitted.photos },
+    'submit',
+  );
+  expect(JSON.parse(storage.getString('inspections')!)).toEqual([
+    other,
+    saved,
+    submitted,
+  ]);
+  expect(saved.id).toBe(draft.id);
+  expect(saved.status).toBe('submitted');
+  expect(saved.submittedAt).toBe(saved.updatedAt);
+});
+
+test.each([0, -1, 1.5, Number.NaN, Number.MAX_SAFE_INTEGER + 1])(
+  'invalid owner %s cannot read or save the shared collection',
+  owner => {
+    const original = JSON.stringify([draft]);
+    storage.set('inspections', original);
+    expect(() => readInspections(owner)).toThrow();
+    expect(() =>
+      persistInspection(owner, { ...draft, userId: owner }, 'draft'),
+    ).toThrow();
+    expect(storage.getString('inspections')).toBe(original);
+  },
+);
+
+test('missing shared storage is empty and corruption is surfaced for either owner', () => {
+  expect(readInspections(1)).toEqual([]);
+  expect(readInspections(2)).toEqual([]);
+  const original = JSON.stringify([
+    draft,
+    { ...submitted, userId: 2, updatedAt: 'invalid' },
+  ]);
+  storage.set('inspections', original);
+  expect(() => readInspections(1)).toThrow();
+  expect(() => readInspections(2)).toThrow();
+  expect(() => persistInspection(1, draft, 'draft')).toThrow();
+  expect(storage.getString('inspections')).toBe(original);
 });

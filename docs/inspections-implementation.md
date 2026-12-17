@@ -1,5 +1,50 @@
 # Inspection list and checklist workflow
 
+## Latest executed follow-up verification
+
+115/115 Jest tests in 13 suites, TypeScript, ESLint with zero warnings/errors, formatting and 14 physical-phone check groups passed for the current shared-array/Home/API follow-ups. Full current results, corrections and coverage limits: [inspection-followup-review-results.md](inspection-followup-review-results.md). Earlier NOT RUN statements describe preparation; previous94/25 results describe the parent revision.
+
+The only execution correction was Home ListEmptyComponent null→undefined to match the installed type. The prepared Home assertion and current guide source were synchronized. The shared storage and interceptor changes passed without further runtime changes.
+
+
+## Current API follow-up — automatic bearer interceptor removed
+
+User explicitly requested removal on feature/inspection-workflow after official DummyJSON docs/source review. In services/Api/index.ts, removed the getToken import and request-interceptor callback only. The shared Axios base URL/10-second timeout, login request/response whitelist and error classifiers remain. Keychain session/token handlers are unchanged. This is a user-requested exception to the original reviewer m6 requirement for automatic token injection.
+
+App runtime currently calls only POST /auth/login. Login returns accessToken, which still goes to Keychain; it does not need an existing bearer token. Public DummyJSON resources do not require bearer authentication; protected auth/me/auth/RESOURCE calls need authentication if added later. Caller-supplied headers still pass through Axios. No protected request or new auth feature was added.
+
+DummyJSON may also set authentication cookies. Installed React Native XHR defaults credentials on; Axios only overrides that when configured. Removing this interceptor stops application-added Authorization injection, not platform cookie handling. No cookie configuration/cleanup change is included, and no device cookie contents or live endpoint behavior were tested. Sources: [DummyJSON auth](https://dummyjson.com/docs/auth), [authorized resources](https://dummyjson.com/docs), [public products](https://dummyjson.com/docs/products).
+
+Api.test.ts retains login/validation/error assertions and now prepares checks that a saved Keychain token is not automatically read/injected on public or protected request URLs, and explicitly supplied Authorization passes through. These use an Axios adapter mock to inspect request shape; they do not prove protected APIs work without auth. Tests/type/lint/build/device checks remain NOT RUN pending the user's rebuild/readiness.
+
+
+## Current Home follow-up — FlatList and focus refresh
+
+The user requested FlatList on Home and current data on screen focus, on the same feature/inspection-workflow branch. Home now uses one React Native FlatList: greeting/counts/actions/Recent form ListHeaderComponent; recent records use renderItem and stable inspection IDs; ListEmptyComponent holds the normal empty prompt. Data stays limited to the four newest updatedAt values without mutating context's array. Error mode supplies no rows and no normal empty prompt, while the header keeps the error/Retry action. Existing styles, row component and draft/preview/new/see-all routes are reused.
+
+Home and InspectionList already use useFocusEffect with a memoized callback calling the synchronous shared refresh. Installed navigation source handles focus, blur and listener cleanup on unmount. Reuse that lifecycle: read current-user MMKV data on each focus, including returning from another tab/form; do not add a duplicate listener, read on blur or a no-op cleanup. No InspectionList/context/API runtime change is needed for this follow-up.
+
+The later user API follow-up above removes automatic token injection. Home/InspectionList refresh remains local MMKV work; it does not call Axios. No response interceptor, token refresh or auth/me startup request is added.
+
+Prepared Home.test.tsx covers the four-row order/limit, stable keys, header/routes, empty and error/Retry. InspectionNavigation.test.tsx adds actual-navigation focus/blur/refocus cases, hidden-screen MMKV changes, owner filtering and recovery from repaired storage. App tests, types/lint and phone verification remain NOT RUN pending the user's rebuild/readiness. Source review and formatting are preparation only. Previous staged shared-storage changes are retained; nothing was committed or pushed.
+
+
+## Current revision — one shared inspection array
+
+Source change on `feature/inspection-workflow`, parent `4aca7a0`. The user's latest instruction replaces per-user inspection keys with one `StaticVariables.STORAGE_KEY_INSPECTIONS` (`inspections`) JSON array. This is an explicit exception to the original reviewer separate-key rule. The original workflow description/results below describe the parent revision where they differ.
+
+Only `src/handler/Inspection/index.ts` needs runtime changes. `isInspection` checks each record's positive safe-integer owner and shape independently of the selected owner. New private `readSavedInspections` reads/parses the shared array, rejects malformed records and duplicate `(userId,id)` identities, and never writes on a read failure. `readInspections(userId)` retains its public signature but filters that validated array by owner before returning it. `persistInspection` verifies incoming ownership, rereads the full array, matches both owner and inspection ID with `findIndex`, then uses `push` for a new record or `splice(index, 1, saved)` for replacement. The complete array is serialized back; other-owner/sibling records are retained.
+
+The array being spliced is freshly parsed from MMKV, not shared React state. Existing input objects/photos are not mutated. A same inspection ID may exist under another owner without being overwritten; duplicate IDs within one owner are rejected. Invalid data anywhere in the shared collection blocks all reads/saves and stays intact for Retry. Existing same-ID status transitions, monotonic updatedAt, original createdAt/first submittedAt and Submit-only required answers remain.
+
+Current consumers are reused without changes: context/getInspection still receive current-user records; Home/list grouping is unchanged; the form's photo-reference cleanup still reads only its user's records. Common profile/Keychain handlers and API authentication are unchanged. Files remain in per-user app directories. Logout preserves the shared array and all saved files.
+
+Six existing suites now use shared-array fixtures, with new regression coverage for owner filtering, whole-array preservation, matching both IDs, malformed/duplicate collections, failed writes, two-user restore/logout, context isolation and real form/navigation integrations. Tests, type/lint checks, builds and phone verification are NOT RUN for this revision. Prior results below apply only to `4aca7a0`.
+
+The user will uninstall/rebuild manually. No migration, per-user-key fallback/cleanup, package/lockfile/native/UI/API/route/type change is included. Plan and source review: [shared storage plan](plans/shared-inspection-storage/plan.md), [research](plans/shared-inspection-storage/research.md), [risks](plans/shared-inspection-storage/risks-and-suggestions.md). Learning guide: local `docs/inspections-learning-guide.html`. No new commit/push/PR was requested.
+
+## Original inspection workflow — parent revision 4aca7a0
+
 Implemented source on `feature/inspection-workflow`, based on main `e836e2a` (merged Login PR3). Read AGENTS.md, reviewer-guidelines.md, memory.md and day22 setup first. Reviewed saved mockups03,04 and05 visually and reused the existing CoffeeApp layout/theme and permission/filesystem patterns. This is one coupled inspection-workflow feature. The later user instruction authorizes verification, a PR against main on success, and a local teaching guide after creation.
 
 ## What the worker can do
