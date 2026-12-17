@@ -1,6 +1,6 @@
 # React Native learning memory: SiteCheck → NotesApp → CoffeeApp → SiteInspectionApp
 
-Reviewed 16 December 2026. The latest [reviewer guidelines](reviewer-guidelines.md) are the requirements reference; they supersede earlier setup assumptions. Read this at the start of every SiteInspectionApp task, then verify the relevant source. This file is a reference, not a claim that future features already work.
+Reviewed 16 December 2026. Latest work: [Login implementation](login-implementation.md) on `feature/login` passed the [review and testing](login-review-results.md):47 automated tests and17 physical-phone groups, with clean static checks. Historical Day 22 statements below describe their recorded revisions. The latest [reviewer guidelines](reviewer-guidelines.md) are the requirements reference; they supersede earlier setup assumptions. Read this at the start of every SiteInspectionApp task, then verify the relevant source. This file is a reference, not a claim that future features already work.
 
 ## Projects and evidence
 
@@ -179,7 +179,7 @@ Do not copy old passing counts into a new result. For SiteInspectionApp, see `da
 1. `docs/reviewer-guidelines.md`, then `docs/day22-setup.md`: current requirements/progress, followed by the actual Day 22 folder map, palette and sketches.
 2. `src/theme/theme.ts`: the task-required filename, using Coffee's named theme shape with SiteCheck-inspired final-project colors and compact card/input radii.
 3. `src/preference/{StaticVariables,ConfigSettings}.ts`: routes, storage names, Keychain service and DummyJSON base URL.
-4. `src/models/Inspection.ts`: current Inspection and FormMode contracts; the reviewer now requires moving them to `src/types` during code alignment.
+4. `src/types/Inspection.ts` and `src/types/User.ts`: current domain contracts and shared validated user whitelist; the Inspection move was completed in the Login feature.
 5. `src/services/Navigation/types.ts`: typed tabs/root and a discriminated form route requiring ID outside new mode.
 6. `docs/mockups/`: the six supplied reference screenshots, including the later Profile mockup. These are mockups, not screenshots of implemented screens.
 
@@ -200,3 +200,37 @@ Published branch: `feature/day22-setup`. Commits: `dfb0254` foundation and learn
 Completed foundation: CoffeeApp-style folders; shared theme.ts; constants/base URL; Inspection/FormMode and initial route types; six reference images covering all five screens; setup/plan/risk/research notes; and startup instructions to consult memory. Earlier static checks passed at their recorded revisions. App.tsx still shows the CLI starter; the reserved handlers/services/modules do not implement their features. No runtime must-have is complete: 0/9.
 
 This follow-up records the reviewer rules in docs/reviewer-guidelines.md, corrects the deadline and planned per-user key example, and lists required code alignment without changing code. Pending differences include #B91C1C error red, src/types, named ROUTES/InspectionsTab and the nested navigation structure. No new app tests, package installs, commits or pushes were performed for this docs-only review.
+
+## 8. Login feature — implemented source, testing deferred
+
+The Day 22 and reviewer-doc work is now merged into main (base 0a74d67). Branch feature/login contains the requested login implementation. App delegates to Navigation; AuthContext restores a token and validated MMKV profile under a logo-and-activity-indicator startup splash and chooses Login or tabs. Login has reviewer field errors, eye toggle, loading lock, wrong-credential/no-signal boxes and public DummyJSON POST. A shared Axios interceptor reads the current token for protected requests.
+
+Keychain's account is `session` and password slot is accessToken under the app service. MMKV stores only User's six profile fields directly at `loggedInUser`; no active-ID pointer or new per-user profile keys are used. save/read both use getUser to reject invalid records and strip extra fields. Login publishes the user only after saving; logout removes only current credential/common profile, preserving all inspection keys/photos. Native storage and real persistence remain unverified until testing.
+
+Named ROUTES, src/types and error red #B91C1C are now implemented. Authenticated tabs and the initial Inspections stack exist; Home/list are minimal shells and Profile has real identity/logout only. Full Home/list/form/inspection storage/photos are later work. No optional upload/Redux was added.
+
+See docs/login-implementation.md for exact file scope and what/how/why; docs/plans/login for the plan/research; docs/login-testing.md for prepared coverage and manual build handoff. Dependencies were installed and source was formatted/reviewed. Per the user, all tests, type/lint checks, app builds and device actions are NOT RUN until they manually build and authorize continuation. Do not turn source completion into a passed must-have or copy old test counts. No commit/push/PR is authorized by this feature request.
+
+## 9. Startup splash and common session names
+
+Latest user clarification: show logo plus ActivityIndicator while the app checks the token/profile, and keep just one common session because only one user signs in at a time. RootStack's existing restore screen now supplies the spinner; it is not a new route and uses no fixed timer. Native/app-launch tests remain deferred.
+
+Current storage: Keychain service siteinspectionapp.auth, account session, token string; MMKV loggedInUser contains the six-field User JSON directly. getToken returns string/null; saveToken takes only the token. AuthContext and Axios use the updated signatures. save order/rollback and session-only logout remain. Earlier user.<id>/pointer descriptions belong to the first login revision and are superseded.
+
+Historical compatibility decision, superseded by section 11: the published development session remained readable: legacy numeric Keychain accounts are read under the same service, and the old active pointer/profile is migrated on restore. Only the referenced legacy user profile is removed. Inspection lists remain inspections.<userId> and photo ownership remains per user. Common session naming must never be copied to inspection data. Prepared tests/docs were synchronized; tests/static checks/builds/device actions were not run. This follow-up is uncommitted/unpushed on feature/login.
+
+Logo detail: Brand now combines the existing clipboard-outline and checkmark icons to match the supplied login mockup. The white tick is shared by Login and the startup splash; theme tokens and the existing icon dependency are reused. This visual change is not device-verified; test execution remains deferred.
+
+Login visual comparison: reviewed the saved mockup against the already-open wrong-credentials screen on the connected SM-G965U. Updated intro positioning/group spacing, semantic brand/title/icon sizes, error icon/text alignment, placeholder hints and full practice-user footer. Actual user-entered text/state was preserved, and the refreshed screen was visually observed. No taps/submissions/builds or formal tests were run. Login behavior/session storage are unchanged; both Login and splash reuse the resized shared Brand. See docs/login-implementation.md for the comparison and evidence path.
+
+## 10. Login review/testing completed
+
+The user authorized continuation and limited native testing to the connected physical Android phone. Full origin/main→feature/login plus staged work was reviewed against AGENTS/reviewer rules.47/47 Jest tests in6 suites, TypeScript, lint with no warnings/errors, formatting and diff whitespace passed.17 phone groups passed, including real two-user auth, offline/400, eye/field errors, loading/startup videos, restart/session/logout, tabs/Back,48dp target bounds and narrow360dp/font1.3 keyboard scrolling. Network/font/density were restored; final state is signed out on empty Login. Earlier deferred/preparation statements are historical. See docs/login-review-results.md for native mock coverage limits and the nonfatal framework cold-start diagnostic. Feature PR creation and local teaching artifact are now explicitly authorized if checks pass; do not merge without a separate request.
+
+## 11. Fresh-app session handlers
+
+The user confirmed this is a fresh app: old token/profile formats need no compatibility support. getSavedUser reads and validates only the six-field profile JSON at loggedInUser; clearUser removes only that key. Removed the numeric-pointer/user.<id> migration and LEGACY_USER_PROFILE_PREFIX. Keychain keeps the same common service/account and token handler; no extra old-account check or migration is needed. Current validation, native error handling, save rollback and per-user inspection/photo retention remain.
+
+Verification for this cleanup:42/42 tests in6 suites, TypeScript, ESLint (zero warnings/errors), Prettier and diff whitespace passed. Five compatibility-only cases were removed because their behavior is no longer required; remaining coverage was retained, with exact common-key cleanup and invalid scalar-profile assertions. The earlier47-test/17-phone-group report belongs to e0c79b3. No native build was performed by the agent. A later basic phone repeat passed4/4 checks; see login-review-results.md.
+
+The user then requested only a basic physical-phone repeat:4/4 checks passed on the Samsung SM-G965U (Android10): logged-out startup, real DummyJSON login with Home/Profile identity, restored login after an actual process restart, and logout remaining effective after another restart. Current Metro Storage source was verified to contain common-key cleanup and no legacy lookup. Settings stayed unchanged; finished signed out. No emulator, native build by the agent or broader offline/layout/two-user rerun. Existing42-test/static results remain valid for the unchanged source. The user authorized committing/pushing these changes, including the staged learning guide, to the existing feature branch.

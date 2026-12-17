@@ -7,7 +7,7 @@ export const theme = {
     text: '#111827',
     mutedText: '#6B7280',
     border: '#E3E7ED',
-    danger: '#DC2626',
+    danger: '#B91C1C',
     dangerSurface: '#FEE2E2',
     dangerBorder: '#FCA5A5',
     overlay: '#11182780',
@@ -32,6 +32,7 @@ export const theme = {
     small: 12,
     body: 16,
     title: 20,
+    brand: 28,
     heading: 36,
   },
   radius: {
@@ -41,5 +42,7 @@ export const theme = {
   },
   size: {
     touchTarget: 48,
+    brand: 56,
+    brandIcon: 24,
   },
 } as const;

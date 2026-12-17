@@ -122,7 +122,7 @@ Provide clear credential errors and friendly unreachable/network errors. Use one
 
 No live auth request or library compatibility verification was performed for this documentation review. Verify APIs/package behavior during the corresponding feature work.
 
-## Nine must-haves and current progress
+## Nine must-haves — Day 22 baseline
 
 Status at source revision `a7a4078`, reviewed 16 December 2026. The app still renders the CLI starter. The folders, types and theme are preparation; **0/9 are complete**. Historical source checks are not runtime acceptance evidence.
 
@@ -140,7 +140,7 @@ Status at source revision `a7a4078`, reviewed 16 December 2026. The app still re
 
 For list rows, Safe/Not safe comes from the saved boolean; incomplete drafts retain an unanswered state. Use FlashList as required, not a substitute list component merely because earlier exercises used FlatList. Gallery must support selecting several images at once. Photos appear in a horizontal row; preview has no mutation controls. Handle blocked camera permission with a settings path and preserve gallery as an alternative.
 
-## Current setup differences to address during implementation
+## Day 22 setup differences (historical; Login follow-up below updates them)
 
 | Requirement | Verified current source | Required follow-up |
 | --- | --- | --- |
@@ -163,3 +163,31 @@ Redux Toolkit is also optional: the supplied text suggests an inspections slice 
 Before marking any must-have done, verify its observable behavior on Android emulator and own phone, with the two supplied users for persistence/isolation. Prioritize login restore/logout, draft round-trip, submit validation including No, same-ID updates, edit cancellation, immutable preview, multiple selected photos, blocked permission, unreadable storage and network errors. Check the tab bar only on the three main screens and Home's jump to a new form in Inspections.
 
 At feature completion, record executed commands/device checks and evidence, update docs/memory.md and this progress table, and keep unexecuted checks clearly marked. Do not replace the reviewer's actual daily tasks with an invented timetable.
+
+## Login task follow-up — current source, not verification
+
+The supplied Login task has been implemented on feature/login after the baseline above. Detailed source scope and the user's storage explanation are in [login-implementation.md](login-implementation.md); test execution remains deferred in [login-testing.md](login-testing.md).
+
+| Area | Current implementation status |
+| --- | --- |
+| m1 login/restore/logout | Source implemented: exact field errors, eye toggle, loading/duplicate guard, HTTP400 and no-signal states, persisted token/validated profile, logo/activity-indicator bootstrap, session-only logout; NOT RUN |
+| m6 shared Axios | Client/interceptor and login response validation implemented; NOT RUN |
+| m7 types/layout/theme | User/Inspection in src/types, named ROUTES and required red implemented; NOT RUN |
+| m2 navigation | Authenticated tabs and initial InspectionList stack implemented; ChecklistForm, form tab visibility and Home→new flow remain later work |
+| Other inspection must-haves | Not implemented; no runtime inspection records/photos or full Home/Profile layouts claimed |
+
+Following the user's clarification, MMKV keeps the current profile JSON directly at loggedInUser and Keychain uses app account session with accessToken in its password slot. The previous per-user session-profile/pointer design is superseded. User data is whitelisted on API and storage reads/writes. Inspection keys remain untouched. These choices implement the user's requested user-ID association without saving tokens in MMKV. All must-haves remain unverified until the deferred automated/emulator/own-phone checks; no new completion count is claimed.
+
+## User clarification: one session and startup splash
+
+Only one user is logged in at a time: use one app-scoped Keychain token and one common MMKV profile key. The profile's id still selects that user's inspection list/photos. On startup, show logo plus an activity indicator while checking both stores; show Login/tabs only after restoration finishes. No minimum splash duration was requested. These decisions refine session/UI implementation and do not change logout retention or inspection isolation requirements. Existing development-session compatibility is handled locally; no new API or dependency is required.
+
+## Login verification follow-up
+
+Latest executed evidence is in [login-review-results.md](login-review-results.md):47 automated cases and17 physical-phone groups passed, with clean TypeScript/ESLint/formatting. User explicitly narrowed native verification to the phone; no emulator run is claimed. Current Login/session/client/theme source has been tested; the whole-app nine-item checklist is still incomplete because inspection/photo workflows and full screens remain later work. The historical source-only NOT RUN table above is superseded for this Login run only. Teammate PR review remains required.
+
+## Fresh-app clarification
+
+The user confirmed this is a fresh app: old token/profile formats need no compatibility support. getSavedUser reads and validates only the six-field profile JSON at loggedInUser; clearUser removes only that key. Removed the numeric-pointer/user.<id> migration and LEGACY_USER_PROFILE_PREFIX. Keychain keeps the same common service/account and token handler; no extra old-account check or migration is needed. Current validation, native error handling, save rollback and per-user inspection/photo retention remain. No legacy key lookup, migration or cleanup should be added for these session handlers.
+
+Fresh-app cleanup verification:42 automated tests/static checks passed; the later user-requested basic phone repeat passed4/4 checks. Broader17-group phone evidence belongs to the earlier revision. See login-review-results.md.

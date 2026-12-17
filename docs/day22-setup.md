@@ -1,5 +1,7 @@
 # Site Inspection app — Day 22 setup
 
+This is the historical setup snapshot. Current source has progressed to the [Login feature](login-implementation.md); its [tests](login-testing.md) are prepared and NOT RUN. The folder tree and initial verification below describe Day 22, not a current runtime test result.
+
 Current reviewer dates: starts Tuesday 15 December 2026 (Day 22); finish before Wednesday 6 January 2027, with the final demo/submission on Wednesday 6 January (Day 38). This supersedes the earlier Friday 8 January / Day 40 date. Read [reviewer-guidelines.md](reviewer-guidelines.md) for the current rules, nine must-haves and setup differences. Current scope: plan, folders, shared theme, Inspection type and sketches. The full app is the later goal; this setup leaves the CLI sample screen intact.
 
 ## Folder structure
@@ -181,3 +183,11 @@ Profile reference follow-up: added `06-profile.png`, reviewed all six mockup lin
 The current folder tree and types above describe what is on disk. The reviewer now requires Inspection/FormMode under `src/types`, a named ROUTES object with InspectionsTab, an Inspections stack owning InspectionList/ChecklistForm, and error red #B91C1C. Those code changes remain pending. Screen padding 16, card radius 12, button height/radius 48/12 and all tap targets at least 48 × 48 must be enforced as screens are built. The tab bar is visible only on Home, Inspection list and Profile.
 
 FlashList with two status groups, gallery multi-select and a shared Axios client adding the token are explicit must-haves. Emulator and own-phone verification are required. Upload and Redux Toolkit persistence remain optional after all nine must-haves work. The authoritative requirements/progress table is in reviewer-guidelines.md; this refresh changes docs only and does not mark any runtime feature complete.
+
+## Login implementation follow-up
+
+Source now implements the login/session task on feature/login: shared token-aware Axios; User and Inspection under src/types; named ROUTES; Keychain token keyed by user ID; six-field profile at user.<id> and active ID in MMKV; conditional auth navigation; startup logo; Login states and Profile logout. Error red is aligned to #B91C1C. Home/list remain minimal destinations; ChecklistForm, inspection storage and photo workflows are not implemented. The older “pending code alignment” entries above are historical; login-implementation.md is the current file/behavior reference. Testing remains user-deferred after their manual build.
+
+## Startup/session clarification
+
+Current Login code now uses an app-scoped Keychain account named session and six-field User JSON directly at MMKV loggedInUser. Earlier per-user profile/pointer descriptions are historical. Per-user inspection/photo ownership is unchanged. The existing restoration screen now shows the shared logo plus ActivityIndicator until checks finish. Legacy development-session data can be read/migrated; see login-implementation.md. Testing remains deferred.
