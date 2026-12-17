@@ -1,3 +1,6 @@
+import { getFocusedRouteNameFromRoute } from '@react-navigation/native';
+import { InspectionsProvider } from '../Context/InspectionsContext';
+import { useAuth } from '../Context/AuthContext';
 import { Ionicons } from '@react-native-vector-icons/ionicons/static';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import type { BottomTabNavigationOptions } from '@react-navigation/bottom-tabs';
@@ -50,39 +53,47 @@ const profileOptions: BottomTabNavigationOptions = {
 };
 
 function TabStack() {
+  const { user } = useAuth();
   return (
-    <Tab.Navigator
-      initialRouteName={ROUTES.HOME_TAB}
-      screenOptions={{
-        headerShown: false,
-        tabBarActiveTintColor: theme.colors.primary,
-        tabBarInactiveTintColor: theme.colors.mutedText,
-        tabBarStyle: {
-          backgroundColor: theme.colors.card,
-          borderTopColor: theme.colors.border,
-        },
-        tabBarItemStyle: {
-          minHeight: theme.size.touchTarget,
-          minWidth: theme.size.touchTarget,
-        },
-      }}
-    >
-      <Tab.Screen
-        name={ROUTES.HOME_TAB}
-        component={Home}
-        options={homeOptions}
-      />
-      <Tab.Screen
-        name={ROUTES.INSPECTIONS_TAB}
-        component={InspectionsStack}
-        options={inspectionsOptions}
-      />
-      <Tab.Screen
-        name={ROUTES.PROFILE_TAB}
-        component={Profile}
-        options={profileOptions}
-      />
-    </Tab.Navigator>
+    <InspectionsProvider key={user?.id}>
+      <Tab.Navigator
+        initialRouteName={ROUTES.HOME_TAB}
+        screenOptions={({ route }) => ({
+          headerShown: false,
+          tabBarActiveTintColor: theme.colors.primary,
+          tabBarInactiveTintColor: theme.colors.mutedText,
+          tabBarStyle: {
+            backgroundColor: theme.colors.card,
+            borderTopColor: theme.colors.border,
+            display:
+              route.name === ROUTES.INSPECTIONS_TAB &&
+              getFocusedRouteNameFromRoute(route) === ROUTES.CHECKLIST_FORM
+                ? 'none'
+                : 'flex',
+          },
+          tabBarItemStyle: {
+            minHeight: theme.size.touchTarget,
+            minWidth: theme.size.touchTarget,
+          },
+        })}
+      >
+        <Tab.Screen
+          name={ROUTES.HOME_TAB}
+          component={Home}
+          options={homeOptions}
+        />
+        <Tab.Screen
+          name={ROUTES.INSPECTIONS_TAB}
+          component={InspectionsStack}
+          options={inspectionsOptions}
+        />
+        <Tab.Screen
+          name={ROUTES.PROFILE_TAB}
+          component={Profile}
+          options={profileOptions}
+        />
+      </Tab.Navigator>
+    </InspectionsProvider>
   );
 }
 

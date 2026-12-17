@@ -11,6 +11,8 @@ export default {
   PAGE_MAIN_TABS: 'MainTabs',
   STORAGE_KEY_USER: 'loggedInUser',
   STORAGE_KEY_INSPECTIONS: 'inspections',
+  PHOTO_FOLDER: 'inspection-photos',
+  CAMERA_REQUESTED: 'cameraPermissionRequested',
   KEYCHAIN_SERVICE: 'siteinspectionapp.auth',
   KEYCHAIN_ACCOUNT: 'session',
 } as const;
