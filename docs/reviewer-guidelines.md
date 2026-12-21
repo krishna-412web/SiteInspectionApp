@@ -1,5 +1,15 @@
 # Reviewer guidelines — Site Inspection final project
 
+Execution continuation:153/153 Jest tests in15 suites, TypeScript, zero-warning ESLint, formatting/whitespace and10 physical-phone groups passed. Nine learning-guide browser groups passed separately. See [profile-review-results.md](profile-review-results.md). Earlier NOT RUN statements below describe preparation. User now authorizes commit with Codex co-author, push and PR against main; no merge.
+
+## Current Profile task —21 December 2026
+
+The supplied Profile task is now implemented in source on feature/profile, based on main f53fc1e (merged inspection PR4). Identity comes from AuthContext: circular user image with initials for missing/failed images; APP card shows the actual package.json version and dummyjson.com; outlined red logout opens the existing NotificationModal style with “Log out?”, Cancel and a red Log out. Cancel/Android Back makes no session change. Confirm once calls existing signOut: Keychain token removal, common MMKV profile removal, then Context user null; RootStack chooses Login itself. Inspections and photo files remain, and the next user receives only their own owner-filtered list. No new user-profile keys, photo picker or schema/native dependency change.
+
+Current user presentation request overrides the earlier Login practice-user footer/mockup detail: remove the DummyJSON/sample-credential footer and use Username as the username placeholder. Profile’s login-provider row stays. Preserve the user’s pre-existing staged clear-password-on-invalid-credentials behavior.
+
+Profile verification passed153 tests/15 suites, TypeScript, zero-warning lint, formatting and10 phone groups, with9 browser groups for the guide. Native build was not needed/performed. [Executed report](profile-review-results.md) distinguishes unit/native scope and limits. Plan/research/risks: [profile](plans/profile/plan.md). User authorized co-authored commit, push and PR against main after success; no merge.
+
 ## Current reviewer feedback —21 December 2026
 
 This new feedback supersedes the earlier Submit-only validation and unvalidated edit/blank-draft rules below. The user confirmed both decisions: keep partial drafts but reject a completely empty draft, and replace native dialogs AND save-success toasts with app-styled modals.

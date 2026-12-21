@@ -59,6 +59,10 @@ async function enter(username = ' testworker ', password = ' unchanged ') {
 
 test('starts empty, disables capitalization/autocorrect and masks the password', () => {
   expect(input('Username').props.value).toBe('');
+  expect(input('Username').props.placeholder).toBe('Username');
+  expect(JSON.stringify(app.toJSON())).not.toMatch(
+    /Practice users|dummyjson\.com|emilyspass/,
+  );
   expect(input('Password').props.value).toBe('');
   expect(input('Username').props.autoCapitalize).toBe('none');
   expect(input('Username').props.autoCorrect).toBe(false);
@@ -130,11 +134,13 @@ test('pending HTTP and persistence keep the spinner/disabled controls and reject
 
 test('HTTP400 shows one credential message and never starts persistence', async () => {
   jest.mocked(loginUser).mockRejectedValueOnce(new Error('bad credentials'));
-  jest.mocked(isInvalidCredentialsError).mockReturnValueOnce(true);
+  jest.mocked(isInvalidCredentialsError).mockReturnValue(true);
   await enter();
   await ReactTestRenderer.act(async () => button().props.onPress());
   expect(hasText('Username or password is wrong')).toBe(true);
   expect(mockSignIn).not.toHaveBeenCalled();
+  expect(input('Password').props.value).toBe('');
+  expect(input('Username').props.value).toBe(' testworker ');
 });
 
 test('network failure shows the exact no-signal box and clears after editing', async () => {
@@ -145,6 +151,7 @@ test('network failure shows the exact no-signal box and clears after editing', a
   expect(
     hasText("Can't reach the server. Check your internet connection."),
   ).toBe(true);
+  expect(input('Password').props.value).toBe(' unchanged ');
   await enter('retry-worker', 'password');
   expect(
     hasText("Can't reach the server. Check your internet connection."),
