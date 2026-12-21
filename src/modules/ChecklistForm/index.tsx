@@ -1,16 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
-  Alert,
   Image,
   KeyboardAvoidingView,
   Linking,
-  Modal,
   Pressable,
   ScrollView,
   Text,
   TextInput,
-  ToastAndroid,
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -20,6 +17,8 @@ import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { Ionicons } from '@react-native-vector-icons/ionicons/static';
 import { launchCamera, launchImageLibrary } from 'react-native-image-picker';
 import { RESULTS } from 'react-native-permissions';
+import NotificationModal from '../../components/NotificationModal';
+import type { Notification } from '../../components/NotificationModal';
 import {
   createInspection,
   formatInspectionTime,
@@ -45,7 +44,7 @@ type Props = NativeStackScreenProps<
   typeof ROUTES.CHECKLIST_FORM
 >;
 
-function ChecklistForm({ route, navigation }: Props) {
+const ChecklistForm = ({ route, navigation }: Props) => {
   const { user } = useAuth();
   const { getInspection, saveInspection } = useInspections();
   const userId = user!.id;
@@ -82,7 +81,9 @@ function ChecklistForm({ route, navigation }: Props) {
   const [working, setWorking] = useState(false);
   const [problems, setProblems] = useState<InspectionProblem[]>([]);
   const [error, setError] = useState<string | null>(null);
-  const [cameraOff, setCameraOff] = useState(false);
+  const [notification, setNotification] = useState<Notification | null>(null);
+  const notificationRef = useRef<Notification | null>(null);
+  const validationAction = useRef<InspectionAction>('submit');
   const dirty =
     inspection.site !== baseline.current.site ||
     inspection.safe !== baseline.current.safe ||
@@ -94,37 +95,64 @@ function ChecklistForm({ route, navigation }: Props) {
     const pendingPhotos = imported.current;
     return () => {
       mounted.current = false;
+      notificationRef.current = null;
       Promise.allSettled(
         [...pendingPhotos].map(path => deletePhoto(path, userId)),
       );
     };
   }, [userId]);
 
-  function change(next: Inspection, fixed?: InspectionProblem['field']) {
+  const showNotification = (next: Notification) => {
+    if (!mounted.current) {
+      return;
+    }
+    notificationRef.current = next;
+    setNotification(next);
+  };
+
+  const finishNotification = (index?: number) => {
+    const active = notificationRef.current;
+    if (!active || !mounted.current) {
+      return;
+    }
+    notificationRef.current = null;
+    setNotification(null);
+    return index === undefined
+      ? active.onDismiss?.()
+      : active.actions[index]?.onPress?.();
+  };
+
+  const change = (next: Inspection) => {
     current.current = next;
     setInspection(next);
     setError(null);
-    if (fixed) {
-      setProblems(items => items.filter(problem => problem.field !== fixed));
-    }
-  }
+    setProblems(items => {
+      if (!items.length) {
+        return items;
+      }
+      const remaining = validateInspection(next, validationAction.current);
+      return items.filter(problem =>
+        remaining.some(item => item.field === problem.field),
+      );
+    });
+  };
 
-  async function save(action: InspectionAction, exitAction?: NavigationAction) {
-    if (busy.current || readOnly || initial.error) {
+  const save = async (
+    action: InspectionAction,
+    exitAction?: NavigationAction,
+  ) => {
+    if (busy.current || notificationRef.current || readOnly || initial.error) {
       return;
     }
-    if (action === 'submit') {
-      const found = validateInspection(current.current);
-      setProblems(found);
-      if (found.length) {
-        return;
-      }
-    } else {
-      setProblems([]);
+    validationAction.current = action;
+    const found = validateInspection(current.current, action);
+    setProblems(found);
+    setError(null);
+    if (found.length) {
+      return;
     }
     busy.current = true;
     setWorking(true);
-    setError(null);
     let saved: Inspection;
     const previousPhotos = baseline.current.photos;
     try {
@@ -155,38 +183,41 @@ function ChecklistForm({ route, navigation }: Props) {
     } catch {
       cleanupFailed = true;
     }
-    busy.current = false;
     if (!mounted.current) {
+      busy.current = false;
       return;
     }
     setWorking(false);
-    ToastAndroid.show(
-      action === 'draft'
-        ? 'Draft saved'
-        : action === 'submit'
-        ? 'Inspection submitted'
-        : 'Changes saved',
-      ToastAndroid.SHORT,
-    );
-    if (cleanupFailed) {
-      ToastAndroid.show(
-        "Saved, but couldn't remove an unused photo file.",
-        ToastAndroid.LONG,
-      );
-    }
-    if (action === 'edit') {
-      navigation.setParams({ mode: 'preview', id: saved.id });
-    } else {
-      allowExit.current = true;
-      if (exitAction) {
-        navigation.dispatch(exitAction);
+    const finishSave = () => {
+      busy.current = false;
+      if (action === 'edit') {
+        navigation.setParams({ mode: 'preview', id: saved.id });
       } else {
-        navigation.popTo(ROUTES.INSPECTION_LIST);
+        allowExit.current = true;
+        if (exitAction) {
+          navigation.dispatch(exitAction);
+        } else {
+          navigation.popTo(ROUTES.INSPECTION_LIST);
+        }
       }
-    }
-  }
+    };
+    showNotification({
+      title:
+        action === 'draft'
+          ? 'Draft saved'
+          : action === 'submit'
+          ? 'Inspection submitted'
+          : 'Changes saved',
+      message: cleanupFailed
+        ? "Your inspection was saved, but an unused photo file couldn't be removed."
+        : 'Your inspection is saved on this phone.',
+      icon: cleanupFailed ? 'warning' : 'success',
+      actions: [{ text: 'OK', onPress: finishSave }],
+      onDismiss: finishSave,
+    });
+  };
 
-  async function discard(action: NavigationAction) {
+  const discard = async (action: NavigationAction) => {
     if (busy.current) {
       return;
     }
@@ -207,52 +238,56 @@ function ChecklistForm({ route, navigation }: Props) {
     imported.current.clear();
     allowExit.current = true;
     navigation.dispatch(action);
-  }
+  };
 
   usePreventRemove(!readOnly && (dirty || working), ({ data }) => {
     if (allowExit.current) {
       navigation.dispatch(data.action);
       return;
     }
+    if (notificationRef.current) {
+      return;
+    }
     if (busy.current) {
-      Alert.alert(
-        'Please wait',
-        'Finish the current photo or save action before leaving.',
-      );
+      showNotification({
+        title: 'Please wait',
+        message: 'Finish the current photo or save action before leaving.',
+        actions: [{ text: 'OK' }],
+      });
       return;
     }
     if (mode === 'edit') {
-      Alert.alert(
-        'Discard changes?',
-        'The submitted inspection will stay as it was.',
-        [
-          { text: 'Keep editing', style: 'cancel' },
+      showNotification({
+        title: 'Discard changes?',
+        message: 'The submitted inspection will stay as it was.',
+        actions: [
+          { text: 'Keep editing', variant: 'secondary' },
           {
             text: 'Discard',
-            style: 'destructive',
+            variant: 'danger',
             onPress: () => discard(data.action),
           },
         ],
-      );
+      });
     } else {
-      Alert.alert(
-        'Save this inspection?',
-        'Save your progress or discard these changes.',
-        [
-          { text: 'Keep editing', style: 'cancel' },
+      showNotification({
+        title: 'Save this inspection?',
+        message: 'Save your progress or discard these changes.',
+        actions: [
+          { text: 'Keep editing', variant: 'secondary' },
           {
             text: 'Discard',
-            style: 'destructive',
+            variant: 'danger',
             onPress: () => discard(data.action),
           },
           { text: 'Save as draft', onPress: () => save('draft', data.action) },
         ],
-      );
+      });
     }
   });
 
-  async function addPhotos(source: 'camera' | 'gallery') {
-    if (busy.current || readOnly) {
+  const addPhotos = async (source: 'camera' | 'gallery') => {
+    if (busy.current || notificationRef.current || readOnly) {
       return;
     }
     busy.current = true;
@@ -266,7 +301,29 @@ function ChecklistForm({ route, navigation }: Props) {
         }
         if (permission !== RESULTS.GRANTED) {
           if (permission === RESULTS.BLOCKED) {
-            setCameraOff(true);
+            showNotification({
+              title: 'Camera is turned off',
+              message:
+                "SiteCheck needs the camera to take inspection photos. You can turn it on in your phone's Settings. You can still pick photos from the gallery.",
+              icon: 'camera',
+              actions: [
+                { text: 'Not now', variant: 'secondary' },
+                {
+                  text: 'Open settings',
+                  onPress: async () => {
+                    try {
+                      await Linking.openSettings();
+                    } catch {
+                      if (mounted.current) {
+                        setError(
+                          "Couldn't open Settings. Please open your phone's Settings manually.",
+                        );
+                      }
+                    }
+                  },
+                },
+              ],
+            });
           } else if (permission === RESULTS.UNAVAILABLE) {
             setError(
               'The camera is unavailable. You can choose photos from the gallery.',
@@ -290,10 +347,10 @@ function ChecklistForm({ route, navigation }: Props) {
         return;
       }
       paths.forEach(path => imported.current.add(path));
-      change(
-        { ...current.current, photos: [...current.current.photos, ...paths] },
-        'photos',
-      );
+      change({
+        ...current.current,
+        photos: [...current.current.photos, ...paths],
+      });
     } catch {
       if (mounted.current) {
         setError("Couldn't add your photos. Please try again.");
@@ -304,57 +361,63 @@ function ChecklistForm({ route, navigation }: Props) {
         setWorking(false);
       }
     }
-  }
+  };
 
-  function removePhoto(path: string) {
-    if (busy.current || readOnly) {
+  const removePhoto = (path: string) => {
+    if (busy.current || notificationRef.current || readOnly) {
       return;
     }
-    Alert.alert('Remove this photo?', 'Remove it from this inspection?', [
-      { text: 'Cancel', style: 'cancel' },
-      {
-        text: 'Remove',
-        style: 'destructive',
-        onPress: async () => {
-          if (busy.current || !mounted.current) {
-            return;
-          }
-          busy.current = true;
-          setWorking(true);
-          try {
-            if (imported.current.has(path)) {
-              await deletePhoto(path, userId);
-              imported.current.delete(path);
+    showNotification({
+      title: 'Remove this photo?',
+      message: 'Remove it from this inspection?',
+      actions: [
+        { text: 'Cancel', variant: 'secondary' },
+        {
+          text: 'Remove',
+          variant: 'danger',
+          onPress: async () => {
+            if (busy.current || !mounted.current) {
+              return;
             }
-            if (mounted.current) {
-              change({
-                ...current.current,
-                photos: current.current.photos.filter(photo => photo !== path),
-              });
+            busy.current = true;
+            setWorking(true);
+            try {
+              if (imported.current.has(path)) {
+                await deletePhoto(path, userId);
+                imported.current.delete(path);
+              }
+              if (mounted.current) {
+                change({
+                  ...current.current,
+                  photos: current.current.photos.filter(
+                    photo => photo !== path,
+                  ),
+                });
+              }
+            } catch {
+              if (mounted.current) {
+                setError("Couldn't remove this photo. Try again.");
+              }
+            } finally {
+              busy.current = false;
+              if (mounted.current) {
+                setWorking(false);
+              }
             }
-          } catch {
-            if (mounted.current) {
-              setError("Couldn't remove this photo. Try again.");
-            }
-          } finally {
-            busy.current = false;
-            if (mounted.current) {
-              setWorking(false);
-            }
-          }
+          },
         },
-      },
-    ]);
-  }
+      ],
+    });
+  };
 
-  function fieldError(field: InspectionProblem['field']) {
+  const fieldError = (field: InspectionProblem['field']) => {
     const message = problems.find(problem => problem.field === field)?.message;
     return message ? (
       <Text accessibilityRole="alert" style={styles.fieldError}>
         ⓘ {message}
       </Text>
     ) : null;
-  }
+  };
   const title =
     mode === 'new'
       ? 'New inspection'
@@ -412,13 +475,18 @@ function ChecklistForm({ route, navigation }: Props) {
               {problems.length > 0 && (
                 <View accessibilityRole="alert" style={styles.errorBox}>
                   <Text style={styles.errorTitle}>
-                    ⓘ {problems.length}{' '}
-                    {problems.length === 1 ? 'thing' : 'things'} to fix before
-                    you can submit
+                    {problems.some(problem => problem.field === 'form')
+                      ? 'Add something before saving a draft'
+                      : `ⓘ ${problems.length} ${
+                          problems.length === 1 ? 'thing' : 'things'
+                        } to fix before you can ${
+                          mode === 'edit' ? 'save changes' : 'submit'
+                        }`}
                   </Text>
                   <Text style={styles.caption}>
-                    Fill in the site, pick Yes or No, and add at least one
-                    photo.
+                    {problems.find(problem => problem.field === 'form')
+                      ?.message ??
+                      'Fill in the site, pick Yes or No, and add at least one photo.'}
                   </Text>
                 </View>
               )}
@@ -444,12 +512,7 @@ function ChecklistForm({ route, navigation }: Props) {
                   editable={!readOnly && !working}
                   placeholder="For example Block A, Level 2"
                   placeholderTextColor={theme.colors.mutedText}
-                  onChangeText={site =>
-                    change(
-                      { ...current.current, site },
-                      site.trim() ? 'site' : undefined,
-                    )
-                  }
+                  onChangeText={site => change({ ...current.current, site })}
                   style={[
                     styles.input,
                     readOnly && styles.readOnly,
@@ -481,9 +544,7 @@ function ChecklistForm({ route, navigation }: Props) {
                         disabled: readOnly || working,
                       }}
                       disabled={readOnly || working}
-                      onPress={() =>
-                        change({ ...current.current, safe }, 'safe')
-                      }
+                      onPress={() => change({ ...current.current, safe })}
                       style={[
                         styles.choice,
                         inspection.safe === safe && styles.selected,
@@ -650,60 +711,13 @@ function ChecklistForm({ route, navigation }: Props) {
           </View>
         </>
       )}
-      <Modal
-        transparent
-        visible={cameraOff}
-        animationType="fade"
-        onRequestClose={() => setCameraOff(false)}
-      >
-        <View style={styles.overlay}>
-          <View accessibilityViewIsModal style={styles.dialog}>
-            <View style={styles.cameraSymbol}>
-              <Ionicons
-                name="videocam-off-outline"
-                size={theme.size.emptyIcon}
-                color={theme.colors.primary}
-                accessible={false}
-              />
-            </View>
-            <Text style={styles.title}>Camera is turned off</Text>
-            <Text style={styles.caption}>
-              SiteCheck needs the camera to take inspection photos. You can turn
-              it on in your phone's Settings. You can still pick photos from the
-              gallery.
-            </Text>
-            <View style={styles.row}>
-              <Pressable
-                accessibilityRole="button"
-                onPress={() => setCameraOff(false)}
-                style={styles.secondary}
-              >
-                <Text style={styles.primaryText}>Not now</Text>
-              </Pressable>
-              <Pressable
-                accessibilityRole="button"
-                onPress={async () => {
-                  setCameraOff(false);
-                  try {
-                    await Linking.openSettings();
-                  } catch {
-                    if (mounted.current) {
-                      setError(
-                        "Couldn't open Settings. Please open your phone's Settings manually.",
-                      );
-                    }
-                  }
-                }}
-                style={styles.primary}
-              >
-                <Text style={styles.buttonText}>Open settings</Text>
-              </Pressable>
-            </View>
-          </View>
-        </View>
-      </Modal>
+      <NotificationModal
+        notification={notification}
+        onAction={finishNotification}
+        onDismiss={() => finishNotification()}
+      />
     </SafeAreaView>
   );
-}
+};
 
 export default ChecklistForm;

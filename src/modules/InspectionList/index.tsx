@@ -13,12 +13,12 @@ import { theme } from '../../theme/theme';
 import { inspectionRows } from './rows';
 import styles from './style';
 
-function InspectionList({
+const InspectionList = ({
   navigation,
 }: NativeStackScreenProps<
   InspectionsStackParamList,
   typeof ROUTES.INSPECTION_LIST
->) {
+>) => {
   const { inspections, error, refresh } = useInspections();
   const [refreshing, setRefreshing] = useState(false);
   useFocusEffect(
@@ -27,17 +27,17 @@ function InspectionList({
     }, [refresh]),
   );
   const drafts = inspections.filter(item => item.status === 'draft').length;
-  function newInspection() {
+  const newInspection = () => {
     navigation.navigate(ROUTES.CHECKLIST_FORM, { mode: 'new' });
-  }
-  function onRefresh() {
+  };
+  const onRefresh = () => {
     setRefreshing(true);
     try {
       refresh();
     } finally {
       setRefreshing(false);
     }
-  }
+  };
   return (
     <SafeAreaView edges={['top', 'left', 'right']} style={styles.screen}>
       <Text accessibilityRole="header" style={styles.heading}>
@@ -124,6 +124,6 @@ function InspectionList({
       )}
     </SafeAreaView>
   );
-}
+};
 
 export default InspectionList;

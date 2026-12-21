@@ -1,6 +1,23 @@
-# Inspection workflow testing — latest follow-ups verified
+# Inspection workflow testing — reviewer improvements prepared
 
-## Latest executed follow-up verification
+## Current reviewer improvements —create/sync-only, NOT RUN
+
+User requested completed dev/source review, prepared tests and artifact updates. Do not reuse the previous115/14 pass for this revision. No Jest, TypeScript, ESLint, native build, emulator/ADB/phone or live API execution was requested/performed. Formatting and source/whitespace review are separate.
+
+| Suite | Prepared observable checks | Result |
+| --- | --- | --- |
+| Inspection.test.ts | Same three fields for Submit/edit; whitespace/empty draft refusal; site/No/Yes/photo-only draft allowance; persistence guard no writes; mode/status/history/other-owner retention; older incomplete record repair | NOT RUN |
+| ChecklistForm.test.tsx | Inline Submit/edit errors and real clearing; draft banner; invalid saves do not clean files or navigate; custom confirmation/OK/Android Back/cancel; save-before-ack; no duplicate writes/navigation; late Back cannot replace success; saved-photo/discard/copy and cleanup warning retained; settings failure | NOT RUN |
+| NotificationModal.test.tsx (new) | No hidden native window, actual custom title/actions,48dp targets, scrollable3-action layout, Android Back dismissal, warning acknowledgement | NOT RUN |
+| InspectionList.test.tsx | Existing grouped/focus/refresh paths and zero outer bottom padding with safe edges/float clearance | NOT RUN |
+| InspectionNavigation.test.tsx | Actual navigator partial draft and validated edit flows wait for success OK before completing route change; prior focus/refocus/isolation retained | NOT RUN |
+
+After the user authorizes testing: use the known Windows Node runtime for this mounted project to run full Jest, tsc --noEmit, ESLint with zero-warning limit, changed-file formatting and whitespace. Use only the physical Android phone. No new native module is introduced; preserve app data and user-owned Metro.
+
+Phone handoff: check totally blank/whitespace draft blocked; No-only partial draft accepted; Submit and submitted Edit show/fix all3 errors; removing last photo cannot save an edit/delete saved bytes; partial draft Back→Save→OK; confirmation Cancel/Android Back; save success OK/Android Back once; photo busy/discard/cleanup warning; settings return; tab boundary/no16dp strip, last row not covered by floating action; modal3 actions/font1.3/narrow360dp/landscape scroll. Retain existing records/photos and restore settings. Native visual states and gesture timing remain unverified now.
+
+
+## Previous executed follow-up verification —f0c56c7
 
 115/115 Jest tests in 13 suites, TypeScript, ESLint with zero warnings/errors, formatting and 14 physical-phone check groups passed for the current shared-array/Home/API follow-ups. Full current results, corrections and coverage limits: [inspection-followup-review-results.md](inspection-followup-review-results.md). Earlier NOT RUN statements describe preparation; previous94/25 results describe the parent revision.
 

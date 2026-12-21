@@ -8,7 +8,7 @@ import { storage } from '../src/handler/Storage';
 import { inspectionRows } from '../src/modules/InspectionList/rows';
 import { draft, submitted } from '../testUtils/inspections';
 
-test('only Submit requires site, explicit safe answer and at least one photo; false is valid', () => {
+test('Submit and edits require site, explicit safe answer and at least one photo; false is valid', () => {
   expect(
     validateInspection(createInspection(1)).map(problem => problem.field),
   ).toEqual(['site', 'safe', 'photos']);
@@ -18,11 +18,26 @@ test('only Submit requires site, explicit safe answer and at least one photo; fa
     ),
   ).toEqual(['site']);
   expect(validateInspection(submitted)).toEqual([]);
+  expect(validateInspection(submitted, 'edit')).toEqual([]);
+  expect(
+    validateInspection(
+      { ...submitted, site: '  ', safe: null, photos: [] },
+      'edit',
+    ).map(problem => problem.field),
+  ).toEqual(['site', 'safe', 'photos']);
 });
 
 test('an incomplete draft saves, updates and submits the same ID without a duplicate', () => {
-  const first = persistInspection(1, { ...draft, site: '' }, 'draft');
-  const second = persistInspection(1, { ...first, safe: false }, 'draft');
+  const first = persistInspection(
+    1,
+    { ...draft, site: '', safe: false },
+    'draft',
+  );
+  const second = persistInspection(
+    1,
+    { ...first, site: 'Partial site' },
+    'draft',
+  );
   expect(second.createdAt).toBe(first.createdAt);
   expect(Date.parse(second.updatedAt)).toBeGreaterThan(
     Date.parse(first.updatedAt),
@@ -38,16 +53,16 @@ test('an incomplete draft saves, updates and submits the same ID without a dupli
   expect(final.submittedAt).toBe(final.updatedAt);
 });
 
-test('Save changes accepts empty fields and preserves first submittedAt and createdAt', () => {
+test('valid Save changes preserves first submittedAt, createdAt and submitted status', () => {
   storage.set('inspections', JSON.stringify([submitted]));
   const saved = persistInspection(
     1,
-    { ...submitted, site: '', safe: null, photos: [] },
+    { ...submitted, site: 'Updated site' },
     'edit',
   );
   expect(saved.status).toBe('submitted');
-  expect(saved.site).toBe('');
-  expect(saved.photos).toEqual([]);
+  expect(saved.site).toBe('Updated site');
+  expect(saved.photos).toEqual(submitted.photos);
   expect(saved.submittedAt).toBe(submitted.submittedAt);
   expect(saved.createdAt).toBe(submitted.createdAt);
   expect(saved.updatedAt).not.toBe(submitted.updatedAt);
@@ -94,7 +109,13 @@ test.each([
 test('mode mismatches cannot downgrade submitted records or edit drafts', () => {
   storage.set('inspections', JSON.stringify([draft, submitted]));
   expect(() => persistInspection(1, submitted, 'draft')).toThrow();
-  expect(() => persistInspection(1, draft, 'edit')).toThrow();
+  expect(() =>
+    persistInspection(
+      1,
+      { ...draft, safe: true, photos: submitted.photos },
+      'edit',
+    ),
+  ).toThrow('This inspection cannot be saved in this mode.');
   expect(readInspections(1)).toEqual([draft, submitted]);
 });
 
@@ -202,4 +223,73 @@ test('missing shared storage is empty and corruption is surfaced for either owne
   expect(() => readInspections(2)).toThrow();
   expect(() => persistInspection(1, draft, 'draft')).toThrow();
   expect(storage.getString('inspections')).toBe(original);
+});
+
+test.each(['', '   ', '\n\t'])(
+  'a completely empty draft with site %p is rejected without overwriting the saved collection',
+  site => {
+    const original = JSON.stringify([draft, { ...submitted, userId: 2 }]);
+    storage.set('inspections', original);
+    jest.mocked(storage.set).mockClear();
+    const empty = { ...draft, site, safe: null, photos: [] };
+    expect(validateInspection(empty, 'draft')).toEqual([
+      expect.objectContaining({ field: 'form' }),
+    ]);
+    expect(() => persistInspection(1, empty, 'draft')).toThrow(
+      'before saving a draft',
+    );
+    expect(storage.set).not.toHaveBeenCalled();
+    expect(storage.getString('inspections')).toBe(original);
+  },
+);
+
+test.each([
+  { site: 'Site only', safe: null, photos: [] },
+  { site: '', safe: false, photos: [] },
+  { site: '', safe: true, photos: [] },
+  { site: ' ', safe: null, photos: submitted.photos },
+])('partial drafts are allowed, including No-only: %p', answers => {
+  const input = { ...draft, ...answers };
+  expect(validateInspection(input, 'draft')).toEqual([]);
+  const saved = persistInspection(1, input, 'draft');
+  expect(readInspections(1)).toEqual([saved]);
+});
+
+test.each(['submit', 'edit'] as const)(
+  '%s rejects each missing required answer and preserves all saved records',
+  action => {
+    const baseline =
+      action === 'submit'
+        ? { ...draft, safe: false, photos: submitted.photos }
+        : submitted;
+    const original = JSON.stringify([baseline, { ...draft, userId: 2 }]);
+    storage.set('inspections', original);
+    for (const change of [{ site: '  ' }, { safe: null }, { photos: [] }]) {
+      jest.mocked(storage.set).mockClear();
+      const input = { ...baseline, ...change };
+      expect(validateInspection(input, action)).toHaveLength(1);
+      expect(() => persistInspection(1, input, action)).toThrow(
+        validateInspection(input, action)[0].message,
+      );
+      expect(storage.set).not.toHaveBeenCalled();
+      expect(storage.getString('inspections')).toBe(original);
+    }
+  },
+);
+
+test('older incomplete submitted records can be opened and repaired without losing their identity/history', () => {
+  const old = { ...submitted, site: '', safe: null, photos: [] };
+  storage.set('inspections', JSON.stringify([old]));
+  expect(readInspections(1)).toEqual([old]);
+  const saved = persistInspection(
+    1,
+    { ...old, site: 'Repaired', safe: false, photos: submitted.photos },
+    'edit',
+  );
+  expect(saved).toMatchObject({
+    id: old.id,
+    status: 'submitted',
+    submittedAt: old.submittedAt,
+    createdAt: old.createdAt,
+  });
 });

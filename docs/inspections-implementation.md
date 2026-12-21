@@ -1,6 +1,25 @@
 # Inspection list and checklist workflow
 
-## Latest executed follow-up verification
+## Current reviewer improvements —21 December, verification deferred
+
+Current branch feature/inspection-workflow, source based on f0c56c7. User asked plan/dev/review/test creation/artifact and confirmed partial drafts plus replacing both native dialogs/toasts. Current source has these changes; automated/static/native execution is NOT RUN and the earlier pass below is historical.
+
+| File | Change and reason |
+| --- | --- |
+| handler/Inspection/index.ts | Existing validateInspection accepts optional action (default submit): draft rejects only all-empty/whitespace content; submit/edit require all3 fields. persistInspection uses the same validation before writes. Arrow functions preserve exported names. Structural reads/status/owner/timestamp/full-array rules remain, so older incomplete records can be repaired. |
+| components/NotificationModal/index.tsx, style.ts (new) | One themed, scrollable custom modal for camera explanation, leave/remove confirmations, busy feedback, save success and cleanup warning. Reuses original modal palette/shape and48dp actions; Android Back delegates to caller. No global provider/package. |
+| modules/ChecklistForm/index.tsx, style.ts | Action-aware UI validation, recomputation of already-shown errors, state+ref notification guard, native Alert/Toast removal, acknowledgement before existing navigation. Saved-data/photo lifecycle remains. Camera dialog styles moved into shared component. Changed functions use arrows. |
+| modules/InspectionList/index.tsx, style.ts | Arrow handlers; remove outer bottom padding while preserving top/horizontal padding and scroll clearance behind floating New inspection. SafeArea edges/focus/FlashList behavior remain. |
+| Existing Inspection/ChecklistForm/InspectionList/InspectionNavigation suites; new NotificationModal suite | Prepared cases match changed rules and real modal actions instead of Alert/Toast spies; integration waits for OK before route checks. No test execution claimed. |
+
+The form shows validation inline, then the persistence handler checks again before MMKV can be changed. Form-level draft errors clear after any meaningful answer/photo; required errors clear only when that field is fixed. No-only drafts/valid No submissions are accepted. Invalid edit after removing the last photo cannot delete the saved file or replace its record.
+
+Successful writes update the baseline and transfer photo ownership before showing feedback. A ref keeps saves locked until acknowledgement and prevents late Back or repeated taps replacing/consuming a dialog twice. OK or success-modal Android Back completes the saved list/preview/original Back action. Cancel/Back on a confirmation just dismisses it. Cleanup warnings say the inspection was saved rather than reporting a false save failure.
+
+Source review covered shared-handler callers, old incomplete records, arrows before use, notification cancellation/unmount, late async photos, same IDs/owners/timestamps, saved-file reference checks, duplicate operations and safe-area ownership. No API/session/storage-format/native/config/dependency migration change, device action, build, commit or push. The list gap fix is source-derived; confirm actual bounds on the physical phone in the next test pass. Updated guide explains SafeArea edges, usePreventRemove and previous toast versus new modal flow.
+
+
+## Previous executed follow-up verification —f0c56c7
 
 115/115 Jest tests in 13 suites, TypeScript, ESLint with zero warnings/errors, formatting and 14 physical-phone check groups passed for the current shared-array/Home/API follow-ups. Full current results, corrections and coverage limits: [inspection-followup-review-results.md](inspection-followup-review-results.md). Earlier NOT RUN statements describe preparation; previous94/25 results describe the parent revision.
 

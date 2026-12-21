@@ -94,15 +94,6 @@ export default StyleSheet.create({
   },
   text: { color: theme.colors.text, fontSize: theme.fontSize.body },
   muted: { color: theme.colors.mutedText },
-  cameraSymbol: {
-    alignSelf: 'center',
-    width: theme.size.brand,
-    height: theme.size.brand,
-    borderRadius: theme.radius.round,
-    backgroundColor: theme.colors.accentSurface,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
   primaryText: {
     flexShrink: 1,
     color: theme.colors.primary,
@@ -181,16 +172,4 @@ export default StyleSheet.create({
     fontWeight: '600',
   },
   fieldError: { color: theme.colors.danger, fontSize: theme.fontSize.small },
-  overlay: {
-    flex: 1,
-    backgroundColor: theme.colors.overlay,
-    justifyContent: 'center',
-    padding: theme.spacing.section,
-  },
-  dialog: {
-    backgroundColor: theme.colors.card,
-    borderRadius: theme.radius.card,
-    padding: theme.spacing.section,
-    gap: theme.spacing.lg,
-  },
 });

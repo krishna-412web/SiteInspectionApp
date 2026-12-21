@@ -4,13 +4,27 @@ import { storage } from '../Storage';
 
 export type InspectionAction = 'draft' | 'submit' | 'edit';
 export type InspectionProblem = {
-  field: 'site' | 'safe' | 'photos';
+  field: 'site' | 'safe' | 'photos' | 'form';
   message: string;
 };
 
-export function validateInspection(
+export const validateInspection = (
   inspection: Inspection,
-): InspectionProblem[] {
+  action: InspectionAction = 'submit',
+): InspectionProblem[] => {
+  if (action === 'draft') {
+    return !inspection.site.trim() &&
+      inspection.safe === null &&
+      !inspection.photos.length
+      ? [
+          {
+            field: 'form',
+            message:
+              'Add a site, choose Yes or No, or add a photo before saving a draft.',
+          },
+        ]
+      : [];
+  }
   const problems: InspectionProblem[] = [];
   if (!inspection.site.trim()) {
     problems.push({ field: 'site', message: 'Enter the site' });
@@ -22,9 +36,9 @@ export function validateInspection(
     problems.push({ field: 'photos', message: 'Add at least one photo' });
   }
   return problems;
-}
+};
 
-export function createInspection(userId: number): Inspection {
+export const createInspection = (userId: number): Inspection => {
   const now = new Date().toISOString();
   return {
     id: `${Date.now()}-${Math.random().toString(36).slice(2)}`,
@@ -36,13 +50,13 @@ export function createInspection(userId: number): Inspection {
     createdAt: now,
     updatedAt: now,
   };
-}
+};
 
-function isDate(value: unknown): value is string {
+const isDate = (value: unknown): value is string => {
   return typeof value === 'string' && Number.isFinite(Date.parse(value));
-}
+};
 
-function isInspection(value: unknown): value is Inspection {
+const isInspection = (value: unknown): value is Inspection => {
   if (!value || typeof value !== 'object') {
     return false;
   }
@@ -63,9 +77,9 @@ function isInspection(value: unknown): value is Inspection {
     (item.submittedAt === undefined || isDate(item.submittedAt)) &&
     (item.status !== 'submitted' || isDate(item.submittedAt))
   );
-}
+};
 
-function readSavedInspections(): Inspection[] {
+const readSavedInspections = (): Inspection[] => {
   const saved = storage.getString(StaticVariables.STORAGE_KEY_INSPECTIONS);
   if (saved === undefined) {
     return [];
@@ -80,22 +94,26 @@ function readSavedInspections(): Inspection[] {
     throw new Error('Invalid saved inspections.');
   }
   return items;
-}
+};
 
-export function readInspections(userId: number): Inspection[] {
+export const readInspections = (userId: number): Inspection[] => {
   if (!Number.isSafeInteger(userId) || userId <= 0) {
     throw new Error('Invalid inspection owner.');
   }
   return readSavedInspections().filter(item => item.userId === userId);
-}
+};
 
-export function persistInspection(
+export const persistInspection = (
   userId: number,
   input: Inspection,
   action: InspectionAction,
-): Inspection {
+): Inspection => {
   if (!isInspection(input) || input.userId !== userId) {
     throw new Error('Invalid inspection.');
+  }
+  const problems = validateInspection(input, action);
+  if (problems.length) {
+    throw new Error(problems[0].message);
   }
   const items = readSavedInspections();
   const index = items.findIndex(
@@ -131,9 +149,9 @@ export function persistInspection(
   }
   storage.set(StaticVariables.STORAGE_KEY_INSPECTIONS, JSON.stringify(items));
   return saved;
-}
+};
 
-export function formatInspectionTime(value: string): string {
+export const formatInspectionTime = (value: string): string => {
   const date = new Date(value);
   const today = new Date();
   const yesterday = new Date(today);
@@ -148,4 +166,4 @@ export function formatInspectionTime(value: string): string {
     hour: '2-digit',
     minute: '2-digit',
   })}`;
-}
+};

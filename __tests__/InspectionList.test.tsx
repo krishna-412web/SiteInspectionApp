@@ -1,6 +1,8 @@
 import React from 'react';
 import type { ComponentProps } from 'react';
-import { Text } from 'react-native';
+import { StyleSheet, Text } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { theme } from '../src/theme/theme';
 import ReactTestRenderer from 'react-test-renderer';
 import { FlashList } from '@shopify/flash-list';
 import InspectionList from '../src/modules/InspectionList';
@@ -29,10 +31,10 @@ afterEach(async () => {
     await ReactTestRenderer.act(async () => app.unmount());
   }
 });
-async function mount(
+const mount = async (
   inspections = [draft, submitted],
   error: string | null = null,
-) {
+) => {
   jest.mocked(useInspections).mockReturnValue({
     inspections,
     error,
@@ -46,8 +48,8 @@ async function mount(
   await ReactTestRenderer.act(async () => {
     app = ReactTestRenderer.create(<InspectionList {...props} />);
   });
-}
-function buttonContaining(label: string) {
+};
+const buttonContaining = (label: string) => {
   return app.root
     .findAll(node => typeof node.props.onPress === 'function')
     .find(node =>
@@ -59,7 +61,7 @@ function buttonContaining(label: string) {
             text.props.children.includes(label),
         ),
     )!;
-}
+};
 
 test('one FlashList contains grouped rows, focus/refresh reads, and correct draft/preview params', async () => {
   await mount();
@@ -132,4 +134,18 @@ test('unfinished row uses No site yet and unanswered safety, never falsely Not s
   expect(label).toContain('No site yet');
   expect(label).toContain('Not answered yet');
   expect(label).not.toContain('Not safe');
+});
+
+test('the list container reaches the tabs while row clearance still protects the floating action', async () => {
+  await mount();
+  const screen = app.root.findByType(SafeAreaView);
+  const style = StyleSheet.flatten(screen.props.style);
+  expect(screen.props.edges).toEqual(['top', 'left', 'right']);
+  expect(style.paddingBottom ?? style.padding ?? 0).toBe(0);
+  expect(style.paddingHorizontal).toBe(theme.spacing.lg);
+  expect(
+    StyleSheet.flatten(
+      app.root.findByType(FlashList).props.contentContainerStyle,
+    ).paddingBottom,
+  ).toBeGreaterThanOrEqual(theme.size.touchTarget + theme.spacing.lg);
 });

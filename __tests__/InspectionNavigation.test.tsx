@@ -17,14 +17,14 @@ afterEach(async () => {
     await ReactTestRenderer.act(async () => app.unmount());
   }
 });
-async function mount() {
+const mount = async () => {
   saveUser(user);
   await saveToken('test-token');
   await ReactTestRenderer.act(async () => {
     app = ReactTestRenderer.create(<App />);
   });
-}
-async function press(label: string) {
+};
+const press = async (label: string) => {
   const node =
     app.root.findAll(
       item =>
@@ -48,7 +48,7 @@ async function press(label: string) {
   await ReactTestRenderer.act(async () => {
     await node.props.onPress({ preventDefault: jest.fn() });
   });
-}
+};
 
 test('Home new entry has a list underneath; save returns to list and reopening uses draft mode', async () => {
   const other = { ...submitted, userId: 2, site: 'Other owner site' };
@@ -58,14 +58,19 @@ test('Home new entry has a list underneath; save returns to list and reopening u
   expect(app.root.findByType(ChecklistForm).props.route.params).toEqual({
     mode: 'new',
   });
+  await ReactTestRenderer.act(async () =>
+    app.root.findByType(TextInput).props.onChangeText('New draft'),
+  );
   await press('Save as draft');
+  expect(app.root.findAllByType(ChecklistForm)).toHaveLength(1);
+  await press('OK');
   expect(app.root.findAllByType(ChecklistForm)).toHaveLength(0);
   const all = JSON.parse(storage.getString('inspections')!);
   expect(all).toHaveLength(2);
   expect(all[0]).toEqual(other);
   const saved = all[1];
   expect(saved.userId).toBe(user.id);
-  await press('No site yet, Not answered yet, In progress');
+  await press('New draft, Not answered yet, In progress');
   expect(app.root.findByType(ChecklistForm).props.route.params).toEqual({
     mode: 'draft',
     id: saved.id,
@@ -87,9 +92,13 @@ test('submitted row opens one preview screen; Edit and Save changes keep that sa
     'edit',
   );
   await ReactTestRenderer.act(async () =>
-    app.root.findByType(TextInput).props.onChangeText(''),
+    app.root.findByType(TextInput).props.onChangeText('Valid edited site'),
   );
   await press('Save changes');
+  expect(app.root.findByType(ChecklistForm).props.route.params.mode).toBe(
+    'edit',
+  );
+  await press('OK');
   expect(app.root.findByType(ChecklistForm).props.route.key).toBe(key);
   expect(app.root.findByType(ChecklistForm).props.route.params.mode).toBe(
     'preview',
@@ -98,7 +107,7 @@ test('submitted row opens one preview screen; Edit and Save changes keep that sa
     other,
     expect.objectContaining({
       id: submitted.id,
-      site: '',
+      site: 'Valid edited site',
       status: 'submitted',
     }),
   ]);

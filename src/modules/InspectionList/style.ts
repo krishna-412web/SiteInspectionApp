@@ -4,7 +4,8 @@ import { theme } from '../../theme/theme';
 export default StyleSheet.create({
   screen: {
     flex: 1,
-    padding: theme.spacing.lg,
+    paddingTop: theme.spacing.lg,
+    paddingHorizontal: theme.spacing.lg,
     backgroundColor: theme.colors.background,
   },
   heading: {

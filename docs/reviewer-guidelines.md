@@ -1,6 +1,20 @@
 # Reviewer guidelines — Site Inspection final project
 
-## Latest executed follow-up verification
+## Current reviewer feedback —21 December 2026
+
+This new feedback supersedes the earlier Submit-only validation and unvalidated edit/blank-draft rules below. The user confirmed both decisions: keep partial drafts but reject a completely empty draft, and replace native dialogs AND save-success toasts with app-styled modals.
+
+- Submit and Save changes require nonblank trimmed Site, an explicit Yes or No (false is valid) and at least one photo. Invalid actions must not write, update timestamps, clean saved files or navigate. Shown field errors clear only when fixed.
+- Save as draft requires any real content: nonblank Site OR a selected Yes/No OR a photo. Empty/whitespace Site plus safe null plus no photos is blocked, including Save as draft from Back. Partial drafts stay supported.
+- Use the same action-aware validator in ChecklistForm and before persistence writes. Saved-data structure/ownership checks remain separate; older incomplete records can still be opened and repaired.
+- Replace Alert confirmations and ToastAndroid feedback with the shared custom NotificationModal. Save first; show success/cleanup warning; acknowledge with OK or Android Back before completing navigation. Cancel keeps editing. Camera explanation uses the same component; Android's actual permission popup/gallery picker stay system UI.
+- Remove InspectionList outer bottom padding so its list container meets the bottom tab. Keep top/horizontal16dp and scroll clearance for the floating action. Bottom safe-area remains handled by the tab bar.
+- Use arrow functions in changed/new code; do not refactor unrelated screens. Theme and48dp minimum targets remain.
+
+Source and prepared tests are updated on feature/inspection-workflow. Jest, TypeScript/lint, builds and physical-phone verification for this revision are NOT RUN. Earlier115-test/14-phone evidence belongs to f0c56c7. Current plan/research/risks: [reviewer-improvements](plans/reviewer-improvements/plan.md). No commit/push is requested by this feedback task.
+
+
+## Previous executed follow-up verification —17 December, f0c56c7
 
 115/115 Jest tests in 13 suites, TypeScript, ESLint with zero warnings/errors, formatting and 14 physical-phone check groups passed for the current shared-array/Home/API follow-ups. Full current results, corrections and coverage limits: [inspection-followup-review-results.md](inspection-followup-review-results.md). Earlier NOT RUN statements describe preparation; previous94/25 results describe the parent revision.
 
