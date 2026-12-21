@@ -68,3 +68,53 @@ beforeEach(() => {
     }
   }
 });
+
+jest.mock('@shopify/flash-list', () => {
+  const React = require('react');
+  const { FlatList } = require('react-native');
+  return { FlashList: props => React.createElement(FlatList, props) };
+});
+
+jest.mock('react-native-image-picker', () => ({
+  launchCamera: jest.fn(),
+  launchImageLibrary: jest.fn(),
+}));
+
+jest.mock('react-native-permissions', () => ({
+  PERMISSIONS: { ANDROID: { CAMERA: 'android.permission.CAMERA' } },
+  RESULTS: {
+    GRANTED: 'granted',
+    DENIED: 'denied',
+    BLOCKED: 'blocked',
+    UNAVAILABLE: 'unavailable',
+    LIMITED: 'limited',
+  },
+  check: jest.fn(),
+  request: jest.fn(),
+}));
+
+jest.mock('@dr.pogodin/react-native-fs', () => ({
+  DocumentDirectoryPath: '/documents',
+  copyFile: jest.fn(),
+  exists: jest.fn(),
+  mkdir: jest.fn(),
+  unlink: jest.fn(),
+}));
+
+beforeEach(() => {
+  const picker = jest.requireMock('react-native-image-picker');
+  picker.launchCamera.mockReset().mockResolvedValue({ didCancel: true });
+  picker.launchImageLibrary.mockReset().mockResolvedValue({ didCancel: true });
+  const permission = jest.requireMock('react-native-permissions');
+  permission.check.mockReset().mockResolvedValue(permission.RESULTS.GRANTED);
+  permission.request.mockReset().mockResolvedValue(permission.RESULTS.GRANTED);
+  const files = jest.requireMock('@dr.pogodin/react-native-fs');
+  files.copyFile.mockReset().mockResolvedValue(undefined);
+  files.mkdir.mockReset().mockResolvedValue(undefined);
+  files.exists.mockReset().mockResolvedValue(true);
+  files.unlink.mockReset().mockResolvedValue(undefined);
+});
+
+const { ToastAndroid } = require('react-native');
+jest.spyOn(ToastAndroid, 'show').mockImplementation(() => {});
+beforeEach(() => ToastAndroid.show.mockClear());
