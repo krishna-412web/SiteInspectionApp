@@ -1,5 +1,5 @@
 import React from 'react';
-import { Modal, Pressable, ScrollView, StyleSheet, Text } from 'react-native';
+import { Modal, ScrollView, StyleSheet, Text } from 'react-native';
 import ReactTestRenderer from 'react-test-renderer';
 import NotificationModal from '../src/components/NotificationModal';
 import type { Notification } from '../src/components/NotificationModal';
@@ -59,7 +59,9 @@ test('custom confirmation exposes its title, accessible48dp actions and hardware
           node.props.children === 'Remove this photo?',
       ),
   ).toBe(true);
-  const actions = app.root.findAllByType(Pressable);
+  const actions = app.root.findAll(
+    node => typeof node.props.onPress === 'function',
+  );
   expect(actions.map(node => node.props.accessibilityLabel)).toEqual([
     'Cancel',
     'Remove',
@@ -85,7 +87,9 @@ test('all three unsaved-change actions remain available in scrollable modal cont
       { text: 'Save as draft' },
     ],
   });
-  const actions = app.root.findAllByType(Pressable);
+  const actions = app.root.findAll(
+    node => typeof node.props.onPress === 'function',
+  );
   expect(actions.map(node => node.props.accessibilityLabel)).toEqual([
     'Keep editing',
     'Discard',
@@ -106,9 +110,13 @@ test('success and cleanup warnings use the same acknowledgement presentation', a
     icon: 'warning',
     actions: [{ text: 'OK' }],
   });
-  expect(app.root.findAllByType(Pressable)).toHaveLength(1);
+  expect(
+    app.root.findAll(node => typeof node.props.onPress === 'function'),
+  ).toHaveLength(1);
   await ReactTestRenderer.act(async () =>
-    app.root.findByType(Pressable).props.onPress(),
+    app.root
+      .findAll(node => typeof node.props.onPress === 'function')[0]
+      .props.onPress(),
   );
   expect(onAction).toHaveBeenCalledWith(0);
 });

@@ -11,7 +11,1101 @@ p,.function h4,.job{overflow-wrap:anywhere}
 .storage-change-card{border-top:1px solid var(--line);padding-top:24px;margin-top:28px}.storage-change-card h3{margin-top:8px}.storage-function{border-left:3px solid var(--line);padding-left:16px;margin:22px 0}.storage-function h4{font-size:18px;margin-bottom:10px}.storage-function p{color:var(--muted)}
 
 .review-lab{display:grid;gap:14px;background:var(--bg);padding:20px;border:1px solid var(--line);border-radius:12px}.review-lab label{display:grid;gap:6px;font-weight:600}.review-lab input,.review-lab select{width:100%;min-width:0;min-height:48px;padding:10px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--ink)}.review-lab button,#review-dialog button{min-height:48px}.review-lab button:disabled{opacity:.5;cursor:default}#review-dialog{max-width:min(90vw,460px);border:1px solid var(--line);border-radius:12px;padding:24px;color:var(--ink)}#review-dialog::backdrop{background:#11182780}#review-dialog button{padding:10px 22px;background:var(--primary);color:white;border:0;border-radius:12px}.review-file-links{padding-left:24px;overflow-wrap:anywhere}.review-file-links li{margin:8px 0}
-</style></head><body><header id="top"><div class="eyebrow">SiteInspectionApp · reviewer improvements</div><h1>From a site check<br>to a saved inspection.</h1><p class="lede">Start with the21 December reviewer changes: validation, clear custom feedback and list spacing. Read current files/functions in source order. Earlier shared-storage/Home/API and original PR4 material remain below as historical references.</p><div class="chips"><a class="chip" href="https://github.com/krishna-412web/SiteInspectionApp/pull/4">PR #4 · inspection workflow</a><span class="chip">feature/inspection-workflow · reviewer changes</span><span class="chip">Current app tests/types/lint: NOT RUN</span><span class="chip">Previous f0c56c7:115 tests /14 phone groups</span></div><div class="facts"><div class="fact"><h3>One shared owner</h3><strong>One array, scoped reads</strong><p>MMKV stores all records at inspections. Screens receive only the current owner’s records.</p></div><div class="fact"><h3>One form, four modes</h3><strong>Local edits before explicit saves</strong><p>New, draft, preview and edit come from route params, not four separate screens.</p></div><div class="fact"><h3>One safe save order</h3><strong>Save first, clean files afterward</strong><p>Discarding submitted edits preserves the saved fields and photo files.</p></div></div></header><div class="layout"><aside class="sidebar"><div class="sidebar-top"><p><a href="#reviewer-improvements">Latest: validation and custom modals ↗</a></p><p><a href="#api-interceptor-removal">17 Dec: API token handling ↗</a></p><p><a href="#home-list-focus">Home and focus/blur ↗</a></p><p><a href="#storage-lesson">Start with the storage lesson ↗</a></p><p><a href="#storage-changes">Current change: files and functions ↗</a></p><h2>Original PR4 · Git order</h2><p id="progress"></p><p>29 non-test file entries. Functions stay in source order.</p></div><nav aria-label="Changed files"><a href="#file-1" data-nav="file-1"><span>01</span>android/app/src/main/AndroidManifest.xml</a><a href="#file-2" data-nav="file-2"><span>02</span>docs/inspections-implementation.md</a><a href="#file-3" data-nav="file-3"><span>03</span>docs/memory.md</a><a href="#file-4" data-nav="file-4"><span>04</span>docs/plans/inspections/plan.md</a><a href="#file-5" data-nav="file-5"><span>05</span>docs/plans/inspections/research.md</a><a href="#file-6" data-nav="file-6"><span>06</span>docs/plans/inspections/risks-and-suggestions.md</a><a href="#file-7" data-nav="file-7"><span>07</span>docs/reviewer-guidelines.md</a><a href="#file-8" data-nav="file-8"><span>08</span>package-lock.json</a><a href="#file-9" data-nav="file-9"><span>09</span>package.json</a><a href="#file-10" data-nav="file-10"><span>10</span>src/components/InspectionRow/index.tsx</a><a href="#file-11" data-nav="file-11"><span>11</span>src/components/InspectionRow/style.ts</a><a href="#file-12" data-nav="file-12"><span>12</span>src/handler/Inspection/index.ts</a><a href="#file-13" data-nav="file-13"><span>13</span>src/handler/Permission/.gitkeep</a><a href="#file-14" data-nav="file-14"><span>14</span>src/handler/Permission/index.ts</a><a href="#file-15" data-nav="file-15"><span>15</span>src/handler/Photo/.gitkeep</a><a href="#file-16" data-nav="file-16"><span>16</span>src/handler/Photo/index.ts</a><a href="#file-17" data-nav="file-17"><span>17</span>src/modules/ChecklistForm/.gitkeep</a><a href="#file-18" data-nav="file-18"><span>18</span>src/modules/ChecklistForm/index.tsx</a><a href="#file-19" data-nav="file-19"><span>19</span>src/modules/ChecklistForm/style.ts</a><a href="#file-20" data-nav="file-20"><span>20</span>src/modules/Home/index.tsx</a><a href="#file-21" data-nav="file-21"><span>21</span>src/modules/Home/style.ts</a><a href="#file-22" data-nav="file-22"><span>22</span>src/modules/InspectionList/index.tsx</a><a href="#file-23" data-nav="file-23"><span>23</span>src/modules/InspectionList/rows.ts</a><a href="#file-24" data-nav="file-24"><span>24</span>src/modules/InspectionList/style.ts</a><a href="#file-25" data-nav="file-25"><span>25</span>src/preference/StaticVariables.ts</a><a href="#file-26" data-nav="file-26"><span>26</span>src/services/Context/InspectionsContext.tsx</a><a href="#file-27" data-nav="file-27"><span>27</span>src/services/Navigation/InspectionsStack.tsx</a><a href="#file-28" data-nav="file-28"><span>28</span>src/services/Navigation/TabStack.tsx</a><a href="#file-29" data-nav="file-29"><span>29</span>src/theme/theme.ts</a></nav></aside><main><section class="panel" id="reviewer-improvements"><div class="eyebrow">Current reviewer improvements ·21 December2026 · uncommitted</div><h2>Validate the action. Save first. Confirm clearly.</h2><p>The existing app already has DummyJSON login/splash, Keychain token/common MMKV profile, a shared inspection array with owner-filtered reads, Home FlatList/focus refresh, grouped inspection FlashList, four form modes and private photo copies. The last verified source was f0c56c7:115 tests and14 phone groups. The changes below are newly implemented and have prepared tests; their Jest/type/lint/native checks are NOT RUN.</p><p>The user confirmed two decisions: <strong>partial drafts remain allowed</strong>, and <strong>custom modals replace both native dialogs and save-success toasts</strong>. These supersede earlier Submit-only validation and empty-draft/edit-save descriptions in the historical sections below.</p><div class="storage-table-wrap"><table class="storage-table"><thead><tr><th>Action</th><th>Required content now</th><th>If valid</th></tr></thead><tbody><tr><td>Save as draft</td><td>Any nonblank Site OR Yes/No OR a photo. Completely empty/whitespace form is blocked.</td><td>Save Draft → modal → OK/Android Back → list/original destination</td></tr><tr><td>Submit</td><td>Nonblank Site AND Yes/No AND at least one photo</td><td>Save Submitted → modal → acknowledgement → list</td></tr><tr><td>Save changes</td><td>The same three required answers</td><td>Update same Submitted ID/history → modal → acknowledgement → preview</td></tr><tr><td>Preview</td><td>Read only; no write/validation</td><td>Edit opens the same screen in edit mode</td></tr></tbody></table></div><p>No means <code>false</code> and is a valid answer. Only <code>null</code> means not chosen. The screen shows validation problems; the storage handler checks the same rules again before writing. Invalid actions cannot change the stored record, its timestamps or its saved photo files.</p><div class="mode-grid"><div class="mode-cell"><strong>SafeArea edges</strong><p>Tab screens use top/left/right because the bottom tab bar already handles the bottom inset. The form has no bottom tab, so it protects every edge. System insets and the app’s16dp content spacing are different.</p></div><div class="mode-cell"><strong>usePreventRemove</strong><p>It intercepts navigation that would remove a dirty or busy editable form. Our modal decides whether to keep editing, discard or save; approved exits replay the original action. It does not autosave or prevent an OS process kill.</p></div><div class="mode-cell"><strong>Toast → custom modal</strong><p>The old ToastAndroid.show message was brief, nonblocking save feedback. Now a themed modal keeps the result visible. MMKV saves before the modal; navigation waits for one acknowledgement.</p></div></div>
+#profile-lesson .profile-quiz{display:grid;gap:14px}#profile-lesson .profile-question{padding:16px;border:1px solid var(--line);border-radius:12px;min-width:0}#profile-lesson .profile-question fieldset{border:0;padding:0;margin:0;min-width:0}#profile-lesson .profile-question legend{font-weight:700;padding-bottom:10px}#profile-lesson button{min-width:48px;min-height:48px;padding:10px 14px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--ink);font:inherit;cursor:pointer}#profile-lesson button:focus-visible,#profile-lesson select:focus-visible{outline:3px solid #c86b15;outline-offset:3px}#profile-lesson button:hover{border-color:var(--primary)}#profile-lesson button:disabled{opacity:.5;cursor:default}#profile-lesson button[aria-pressed=true]{background:var(--accent);border-color:var(--primary)}#profile-lesson .profile-options{display:flex;gap:8px;flex-wrap:wrap}#profile-lesson .profile-options button{flex:1;min-width:140px;text-align:left}#profile-lesson .profile-question-result{margin-top:10px;color:var(--green);font-size:14px}#profile-lesson .profile-flow{border:1px solid var(--line);border-radius:12px;overflow:hidden;margin:20px 0}#profile-lesson .profile-step-buttons{display:flex;gap:8px;overflow:auto;padding:14px;background:var(--bg)}#profile-lesson .profile-step-buttons button{flex:0 0 160px;text-align:left}#profile-lesson .profile-step-detail{padding:20px;min-width:0}#profile-lesson .profile-simulator{border:1px solid var(--line);border-radius:12px;background:var(--bg);padding:20px;margin:24px 0}#profile-lesson .profile-sim-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;margin-bottom:20px}#profile-lesson .profile-sim-grid>div{min-width:0}#profile-lesson .profile-phone-card{padding:20px;background:#f6f7f9;border-radius:16px;border:1px solid var(--line)}#profile-lesson .profile-demo-identity{display:flex;gap:16px;align-items:center;border:1px solid #e3e7ed;background:white;border-radius:12px;padding:16px;margin:16px 0 22px}#profile-lesson .profile-demo-identity>div:last-child{flex:1;min-width:0;overflow-wrap:anywhere}#profile-lesson .profile-demo-identity p{margin:4px 0 0}#profile-lesson .profile-demo-avatar{display:grid;place-items:center;flex:none;border-radius:999px;width:56px;height:56px;background:#dbeafe;color:#1f4fd6;font-weight:750;overflow:hidden}#profile-lesson .profile-demo-avatar svg{width:56px;height:56px}#profile-lesson .profile-demo-app-card{border:1px solid #e3e7ed;border-radius:12px;background:white;overflow:hidden;margin-bottom:20px}#profile-lesson .profile-demo-app-card>div{display:flex;justify-content:space-between;gap:12px;padding:12px;font-size:14px}#profile-lesson .profile-demo-app-card>div:first-child{border-bottom:1px solid #e3e7ed}#profile-lesson .profile-demo-app-card span:last-child{color:var(--muted);text-align:right;overflow-wrap:anywhere}#profile-lesson .profile-danger-outline{width:100%;color:#b91c1c;border-color:#b91c1c}#profile-lesson .profile-demo-controls{display:grid;align-content:start;gap:12px}#profile-lesson label{font-weight:650}#profile-lesson select{min-height:48px;width:100%;padding:10px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--ink)}#profile-lesson .profile-demo-status{font-weight:650;color:var(--primary);overflow-wrap:anywhere}#profile-lesson .profile-demo-error{color:#b91c1c;margin-top:16px}#profile-lesson .profile-simulator pre{font-size:12px;max-height:410px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere}#profile-lesson #profile-demo-dialog{max-width:min(90vw,460px);border:1px solid var(--line);border-radius:12px;padding:24px;color:var(--ink)}#profile-lesson #profile-demo-dialog::backdrop{background:#11182780}#profile-lesson .profile-dialog-actions{display:flex;gap:8px}#profile-lesson .profile-dialog-actions button{flex:1}#profile-lesson #profile-demo-cancel{border-color:#1f4fd6;color:#1f4fd6}#profile-lesson #profile-demo-confirm{background:#b91c1c;color:white;border-color:#b91c1c}#profile-lesson .profile-change-card{margin-top:28px;padding-top:24px;border-top:1px solid var(--line)}#profile-lesson .profile-function{border-left:3px solid var(--line);padding-left:16px;margin:20px 0}#profile-lesson .profile-source-files{overflow-wrap:anywhere}#profile-lesson .profile-recap details{padding:14px;border:1px solid var(--line);border-radius:10px;margin:10px 0}#profile-lesson .profile-recap summary{font-weight:650;cursor:pointer;min-height:36px}#profile-lesson .profile-recap details p{margin-top:10px}#profile-lesson [hidden]{display:none!important}@media(max-width:950px){#profile-lesson .profile-sim-grid{grid-template-columns:minmax(0,1fr)}#profile-lesson .profile-simulator{padding:14px}#profile-lesson .profile-phone-card{padding:14px}}@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto!important}}@media print{#profile-lesson .profile-step-buttons,#profile-lesson .profile-demo-controls,#profile-lesson .profile-options{display:none}}
+
+</style></head><body><header id="top"><div class="eyebrow">SiteInspectionApp · Profile, session and inspection learning</div><h1>From a site check<br>to a saved inspection.</h1><p class="lede">Start with the Profile/Login lesson: understand identity, confirmation, safe logout and the next user’s records. Follow the live teaching model, then read changed files/functions in source order. Earlier inspection lessons remain as dated references.</p><div class="chips"><a class="chip" href="https://github.com/krishna-412web/SiteInspectionApp/pull/4">PR #4 · inspection workflow</a><span class="chip">feature/profile · current follow-up</span><span class="chip">Profile:153 tests /10 phone groups</span><span class="chip">Previous f0c56c7:115 tests /14 phone groups</span></div><div class="facts"><div class="fact"><h3>One shared owner</h3><strong>One array, scoped reads</strong><p>MMKV stores all records at inspections. Screens receive only the current owner’s records.</p></div><div class="fact"><h3>One form, four modes</h3><strong>Local edits before explicit saves</strong><p>New, draft, preview and edit come from route params, not four separate screens.</p></div><div class="fact"><h3>One safe save order</h3><strong>Save first, clean files afterward</strong><p>Discarding submitted edits preserves the saved fields and photo files.</p></div></div></header><div class="layout"><aside class="sidebar"><div class="sidebar-top"><p><a href="#profile-lesson">Latest: Profile, logout and Login ↗</a></p><p><a href="#reviewer-improvements">Earlier: validation and custom modals ↗</a></p><p><a href="#api-interceptor-removal">17 Dec: API token handling ↗</a></p><p><a href="#home-list-focus">Home and focus/blur ↗</a></p><p><a href="#storage-lesson">Start with the storage lesson ↗</a></p><p><a href="#storage-changes">Current change: files and functions ↗</a></p><h2>Original PR4 · Git order</h2><p id="progress"></p><p>29 non-test file entries. Functions stay in source order.</p></div><nav aria-label="Changed files"><a href="#file-1" data-nav="file-1"><span>01</span>android/app/src/main/AndroidManifest.xml</a><a href="#file-2" data-nav="file-2"><span>02</span>docs/inspections-implementation.md</a><a href="#file-3" data-nav="file-3"><span>03</span>docs/memory.md</a><a href="#file-4" data-nav="file-4"><span>04</span>docs/plans/inspections/plan.md</a><a href="#file-5" data-nav="file-5"><span>05</span>docs/plans/inspections/research.md</a><a href="#file-6" data-nav="file-6"><span>06</span>docs/plans/inspections/risks-and-suggestions.md</a><a href="#file-7" data-nav="file-7"><span>07</span>docs/reviewer-guidelines.md</a><a href="#file-8" data-nav="file-8"><span>08</span>package-lock.json</a><a href="#file-9" data-nav="file-9"><span>09</span>package.json</a><a href="#file-10" data-nav="file-10"><span>10</span>src/components/InspectionRow/index.tsx</a><a href="#file-11" data-nav="file-11"><span>11</span>src/components/InspectionRow/style.ts</a><a href="#file-12" data-nav="file-12"><span>12</span>src/handler/Inspection/index.ts</a><a href="#file-13" data-nav="file-13"><span>13</span>src/handler/Permission/.gitkeep</a><a href="#file-14" data-nav="file-14"><span>14</span>src/handler/Permission/index.ts</a><a href="#file-15" data-nav="file-15"><span>15</span>src/handler/Photo/.gitkeep</a><a href="#file-16" data-nav="file-16"><span>16</span>src/handler/Photo/index.ts</a><a href="#file-17" data-nav="file-17"><span>17</span>src/modules/ChecklistForm/.gitkeep</a><a href="#file-18" data-nav="file-18"><span>18</span>src/modules/ChecklistForm/index.tsx</a><a href="#file-19" data-nav="file-19"><span>19</span>src/modules/ChecklistForm/style.ts</a><a href="#file-20" data-nav="file-20"><span>20</span>src/modules/Home/index.tsx</a><a href="#file-21" data-nav="file-21"><span>21</span>src/modules/Home/style.ts</a><a href="#file-22" data-nav="file-22"><span>22</span>src/modules/InspectionList/index.tsx</a><a href="#file-23" data-nav="file-23"><span>23</span>src/modules/InspectionList/rows.ts</a><a href="#file-24" data-nav="file-24"><span>24</span>src/modules/InspectionList/style.ts</a><a href="#file-25" data-nav="file-25"><span>25</span>src/preference/StaticVariables.ts</a><a href="#file-26" data-nav="file-26"><span>26</span>src/services/Context/InspectionsContext.tsx</a><a href="#file-27" data-nav="file-27"><span>27</span>src/services/Navigation/InspectionsStack.tsx</a><a href="#file-28" data-nav="file-28"><span>28</span>src/services/Navigation/TabStack.tsx</a><a href="#file-29" data-nav="file-29"><span>29</span>src/theme/theme.ts</a></nav></aside><main><section class="panel storage-lesson" id="profile-lesson">
+<div class="eyebrow">Latest lesson · Profile and confirmed logout ·21 December2026</div>
+<h2>“Who am I?” and “What stays when I leave?”</h2>
+<p>Let’s follow a worker rather than memorise a package list. Emily opens Profile, sees her own identity and asks to log out. We must ask first, then remove only the session. Her inspection records and photo files stay. Michael’s next session gets Michael’s records; it must never inherit Emily’s list.</p>
+<p><strong>Current change:</strong> <code>feature/profile</code>, based on merged main <code>f53fc1e</code>. Executed verification passed <strong>153 tests in15 suites, TypeScript/lint/format and10 physical-phone groups</strong>. Nine browser groups checked this teaching artifact separately. No agent native build was needed or performed. <a href="profile-review-results.md">Read the executed results and limits.</a> Browser teaching models do not execute Android/native storage. Older inspection lessons below keep their original snapshots and evidence dates.</p>
+<div class="mode-grid"><div class="mode-cell"><strong>You already built the foundation</strong><p>Components/state, typed routes, Context login/splash, Keychain/MMKV, owner-filtered inspections, four form modes, persistent photos, validation and shared notifications.</p></div><div class="mode-cell"><strong>This task completes Profile</strong><p>Remote avatar or initials, actual name/email, APP/version/provider rows and custom Cancel/red Log out confirmation.</p></div><div class="mode-cell"><strong>This task simplifies Login</strong><p>Username placeholder; no practice-user/footer credentials. Your existing wrong-credential password clearing stays.</p></div></div>
+<h3>Before reading the code, predict the ownership</h3>
+<div class="profile-quiz" id="profile-predictions"><div class="profile-question" data-profile-question="0"><fieldset><legend>Before confirming Log out, what may Profile delete?</legend><div class="profile-options"><button type="button" aria-pressed="false">Only the token</button><button type="button" aria-pressed="false">Token and saved user</button><button type="button" aria-pressed="false">Nothing yet</button></div></fieldset><p class="profile-question-result" role="status"></p></div><div class="profile-question" data-profile-question="1"><fieldset><legend>Who makes Login appear after successful logout?</legend><div class="profile-options"><button type="button" aria-pressed="false">Profile calls navigate(Login)</button><button type="button" aria-pressed="false">RootStack reacts to Context user=null</button><button type="button" aria-pressed="false">MMKV automatically navigates</button></div></fieldset><p class="profile-question-result" role="status"></p></div><div class="profile-question" data-profile-question="2"><fieldset><legend>The worker’s image request fails. What should stay visible?</legend><div class="profile-options"><button type="button" aria-pressed="false">Their initials</button><button type="button" aria-pressed="false">A new camera picker</button><button type="button" aria-pressed="false">The previous worker’s photo</button></div></fieldset><p class="profile-question-result" role="status"></p></div><div class="profile-question" data-profile-question="3"><fieldset><legend>Michael has no saved records. After Emily logs out, which list is valid?</legend><div class="profile-options"><button type="button" aria-pressed="false">Emily’s retained list</button><button type="button" aria-pressed="false">An empty Michael view; Emily’s records remain stored</button><button type="button" aria-pressed="false">An empty full collection after clearAll</button></div></fieldset><p class="profile-question-result" role="status"></p></div><div class="profile-question" data-profile-question="4"><fieldset><legend>Submit and Save changes use what validation now?</legend><div class="profile-options"><button type="button" aria-pressed="false">Only Submit requires all answers</button><button type="button" aria-pressed="false">Both require Site, explicit Yes/No and a photo</button><button type="button" aria-pressed="false">Save changes creates another ID</button></div></fieldset><p class="profile-question-result" role="status"></p></div></div>
+<h3>Follow a real user’s action</h3>
+<p><strong>Read user → render Profile → ask → consume the answer once → await signOut → clear token → clear profile → set Context user null → RootStack renders Login.</strong> A canceled question stops before signOut. Only after successful cleanup does the logged-in screen tree disappear.</p>
+<div class="profile-flow" id="profile-code-flow"><div class="profile-step-buttons" aria-label="Code flow steps"><button type="button" data-profile-step="identity" aria-pressed="false">1 · Read the logged-in identity</button><button type="button" data-profile-step="avatar" aria-pressed="false">2 · Render image or initials</button><button type="button" data-profile-step="ask" aria-pressed="false">3 · Ask before clearing anything</button><button type="button" data-profile-step="consume" aria-pressed="false">4 · Consume the response once</button><button type="button" data-profile-step="logout" aria-pressed="false">5 · Await and show failure honestly</button><button type="button" data-profile-step="token" aria-pressed="false">6 · Remove the secure credential</button><button type="button" data-profile-step="profile" aria-pressed="false">7 · Remove the current profile</button><button type="button" data-profile-step="root" aria-pressed="false">8 · Let Context choose Login</button><button type="button" data-profile-step="owner" aria-pressed="false">9 · Start the next owner’s view</button></div><div id="profile-step-explanation" class="profile-step-detail"></div></div>
+<h3>Try the logout scenario, including failure</h3>
+<p class="source-note">Fictional browser state only. No real credentials, requests, Keychain/MMKV access or file operations. Emily/Michael IDs1/2 here are teaching fixtures; the app uses actual IDs returned by DummyJSON. A real logout runs continuously; this model pauses at its two storage checkpoints so you can inspect them.</p>
+<div class="profile-simulator">
+<div class="profile-sim-grid"><div class="profile-phone-card">
+<h4 id="profile-demo-heading">Profile</h4>
+<div id="profile-demo-identity" class="profile-demo-identity"><div id="profile-demo-avatar" class="profile-demo-avatar"></div><div><strong id="profile-demo-name"></strong><p id="profile-demo-email" class="source-note"></p></div></div>
+<div id="profile-demo-app"><p class="source-note">APP</p><div class="profile-demo-app-card"><div><span>Version</span><span>0.0.1</span></div><div><span>Log in with</span><span>dummyjson.com</span></div></div></div>
+<button type="button" id="profile-demo-logout" class="profile-danger-outline">↪ Log out</button>
+<div id="profile-demo-login" hidden><label for="profile-demo-next-user">Demo login identity</label><select id="profile-demo-next-user"><option value="2">Michael</option><option value="1">Emily</option></select><p class="source-note">Real Login now starts with an empty field whose placeholder is <code>Username</code>. The practice-user footer is gone.</p><button id="profile-demo-signin" type="button">Simulate successful login</button></div>
+<p id="profile-demo-error" class="profile-demo-error" role="alert"></p>
+</div><div class="profile-demo-controls"><label for="profile-demo-image">Avatar scenario</label><select id="profile-demo-image"><option value="load">Image loads · local illustration</option><option value="fail">Image request fails → initials</option><option value="missing">No image URL → initials</option></select><label for="profile-demo-failure">Next logout attempt</label><select id="profile-demo-failure"><option value="none">Both session steps succeed</option><option value="token">Keychain clear fails</option><option value="profile">MMKV profile removal fails</option></select><button id="profile-demo-next" type="button" hidden>Finish Keychain step</button><button id="profile-demo-reset" type="button">Restart fictional scenario</button><p id="profile-demo-status" class="profile-demo-status" role="status"></p><p class="source-note">Try Cancel, then Escape while the question is open. Both leave token/profile/Context unchanged. Confirm, advance the checkpoints, then sign in as Michael. Emily’s shared-array record remains below.</p></div></div>
+<div class="profile-sim-grid"><div><h4>Session and displayed owner</h4><pre id="profile-demo-session"></pre></div><div><h4>Saved data that survives logout</h4><pre id="profile-demo-saved"></pre></div></div>
+<dialog id="profile-demo-dialog" aria-labelledby="profile-demo-dialog-title" aria-describedby="profile-demo-dialog-message"><h3 id="profile-demo-dialog-title">Log out?</h3><p id="profile-demo-dialog-message">Your inspections and photos will stay saved on this phone.</p><div class="profile-dialog-actions"><button id="profile-demo-cancel" type="button">Cancel</button><button id="profile-demo-confirm" type="button">Log out</button></div></dialog>
+</div>
+<h3>What the state and refs are doing</h3>
+<div class="storage-table-wrap"><table class="storage-table"><thead><tr><th>Value in Profile</th><th>What/how</th><th>Why it matters to the worker</th></tr></thead><tbody><tr><td><code>user</code> from Context</td><td>The authenticated identity, not another fetched or saved profile copy.</td><td>Name/email/avatar match whoever logged in.</td></tr><tr><td><code>failedImage</code> state</td><td>Remembers a failing URI. The JSX shows initials for that URI; a different URI can try again.</td><td>Offline/broken images leave a useful avatar instead of an empty image.</td></tr><tr><td><code>confirming</code> state</td><td>Changes rendered modal visibility.</td><td>A tap asks first instead of immediately logging out.</td></tr><tr><td><code>confirmationOpen</code> ref</td><td>Synchronous flag, cleared before processing the selected action.</td><td>Repeated, canceled or unmounted callbacks cannot consume the same confirmation twice.</td></tr><tr><td><code>busy</code> ref + <code>submitting</code> state</td><td>Immediate action lock plus visible disabled button/spinner during the awaited operation.</td><td>No duplicate logout while native work is pending.</td></tr><tr><td><code>mounted</code> ref</td><td>Effect marks active lifecycle; cleanup clears it and the confirmation ref.</td><td>A late completion does not update the abandoned Profile screen.</td></tr><tr><td><code>error</code> state</td><td>Friendly inline failure with a fresh confirmed retry.</td><td>We do not tell the worker logout succeeded when cleanup failed.</td></tr></tbody></table></div>
+<p>State drives rendering; a ref changes immediately without requesting a render. Both are needed here for different jobs. Arrow syntax itself does not make this faster. The important behavior is who owns each value and when an action may run.</p>
+<details><summary>Why are the two storage steps not a transaction?</summary><p>Keychain and MMKV are separate stores. If Keychain fails, the app has not removed either session value. If Keychain succeeds but MMKV profile removal throws, the token can already be gone while Context still shows the old worker. Existing signOut does not publish null after a thrown clearUser; Profile shows an error and allows a confirmed retry. Startup also checks token/profile consistency. This is ordinary failure recovery, not a guarantee of atomic cross-store cleanup.</p></details>
+<details><summary>Why does Michael not see Emily’s inspections?</summary><p>Logout removes only the current credential and <code>loggedInUser</code>, not <code>inspections</code> or managed photo files. Auth state removes the old tab tree; <code>InspectionsProvider key={user?.id}</code> creates the next owner’s in-memory state. Reads parse the full shared array and filter by the current user ID. Updates match <strong>owner plus inspection ID</strong> and write the full array, preserving hidden owners. Context is not persistent storage, and a filtered view is not the full saved payload.</p><p>If Michael already has saved inspections, his list should show those. The task’s empty-list example assumes a new second account on this phone; do not delete real data to force that example.</p></details>
+<h3>The concepts you can now explain across the app</h3>
+<div class="profile-recap"><details><summary>Components, props, controlled inputs</summary><p>Login and ChecklistForm connect input values to state. InspectionRow displays an item and calls a callback; its parent chooses the route. Temporary form edits are a copy, so Cancel does not overwrite a saved inspection.</p><p class="source-note"><a href="../src/modules/ChecklistForm/index.tsx">src/modules/ChecklistForm/index.tsx</a></p></details><details><summary>Types versus runtime validation</summary><p>User/Inspection and route unions catch many compile-time mistakes. Network replies and saved JSON still need getUser/isInspection checks. Type assertions do not validate bytes. New mode needs no ID; other form modes require an ID.</p><p class="source-note"><a href="../src/types/User.ts">src/types/User.ts</a></p></details><details><summary>API, async/await and errors</summary><p>One Axios setup owns DummyJSON login. Login distinguishes blank fields, credential rejection, connection failure and session-save failure. The request interceptor was explicitly removed earlier; do not describe it as current behavior or reviewer-approved compliance.</p><p class="source-note"><a href="../src/services/Api/index.ts">src/services/Api/index.ts</a></p></details><details><summary>Auth Context and restoration splash</summary><p>A successful login saves Keychain token and the whitelisted common MMKV profile before publishing the user. Startup needs both values and shows Brand/spinner during restoration. Local presence/shape is not remote token-expiry verification.</p><p class="source-note"><a href="../src/services/Context/AuthContext.tsx">src/services/Context/AuthContext.tsx</a></p></details><details><summary>MMKV, JSON and owner identity</summary><p>One MMKV instance stores profile JSON and a shared inspections array. Reads filter by userId; saves re-read all records, match owner+ID and push/splice one record before serializing all owners. Splice acts on freshly parsed local data, not shared React state.</p><p class="source-note"><a href="../src/handler/Inspection/index.ts">src/handler/Inspection/index.ts</a></p></details><details><summary>Typed routes, nested stacks and focus</summary><p>Home/Inspections/Profile tabs include a list/form stack. A form gets mode+ID, hides tabs and refreshes Home/list through shared state and focus reads. useFocusEffect handles a screen that stays mounted across blur; the current MMKV refresh is synchronous.</p><p class="source-note"><a href="../src/services/Navigation/types.ts">src/services/Navigation/types.ts</a></p></details><details><summary>Lists, sorting and derived views</summary><p>Home uses a FlatList capped at four newest records. InspectionList uses one grouped FlashList with headings, drafts first then submitted, each newest first. Keys identify rows; never write only a filtered/displayed list as the full storage payload.</p><p class="source-note"><a href="../src/modules/InspectionList/rows.ts">src/modules/InspectionList/rows.ts</a></p></details><details><summary>Four modes, validation and timestamps</summary><p>One local-copy form supports new/draft/edit/preview. Submit and Save changes require all three answers. Partial drafts are allowed; totally empty drafts are blocked. No=false is valid. Keep ID/createdAt/first submittedAt and update updatedAt on save. Preview cannot mutate any field/photo control.</p><p class="source-note"><a href="../src/handler/Inspection/index.ts">src/handler/Inspection/index.ts</a></p></details><details><summary>Permissions, persistent photos and discard</summary><p>Camera checks/request/settings, gallery selectionLimit0, every returned asset copied to owner documents and appended. Saved-photo deletion waits for committed reference-safe cleanup, so discarded submitted edits keep the original files. Filesystem and JSON are separate operations.</p><p class="source-note"><a href="../src/handler/Photo/index.ts">src/handler/Photo/index.ts</a></p></details><details><summary>Theme, safe areas, modals and lifecycle</summary><p>Theme supplies palette/spacing/radii/48dp controls. Tab screens omit the bottom safe edge because the tab bar owns it. usePreventRemove guards navigation away from dirty/working forms, not OS process death. Shared NotificationModal handles confirmations and save feedback; native permission/picker UI stays native.</p><p class="source-note"><a href="../src/components/NotificationModal/index.tsx">src/components/NotificationModal/index.tsx</a></p></details></div>
+<h3>Latest changed code · Git file order</h3>
+<p>Only the four changed non-test runtime files are taught below, in Git’s lexical path order. Inside each file, function/hook explanations follow their actual source order. Unchanged native/session/navigation owners above are supporting references, not claimed new code. Your staged Login password-clearing change is explicitly retained; <code>.gitignore</code> remains user-owned and is not part of the code walkthrough.</p>
+<ol class="review-file-links"><li><a href="#profile-file-1">src/modules/Login/index.tsx</a></li><li><a href="#profile-file-2">src/modules/Login/style.ts</a></li><li><a href="#profile-file-3">src/modules/Profile/index.tsx</a></li><li><a href="#profile-file-4">src/modules/Profile/style.ts</a></li></ol>
+<article class="profile-change-card" id="profile-file-1" data-profile-path="src/modules/Login/index.tsx"><p class="mini-path">01 · src/modules/Login/index.tsx</p><h3>src/modules/Login/index.tsx</h3><p>The logged-out screen owns controlled credentials, field/API/persistence feedback and the signIn handoff. This change removes only the practice-user presentation and updates the placeholder; the staged password clear stays.</p><section class="profile-function" data-profile-function="Login" data-profile-line="24"><h4>Login · line24</h4><p>Component setup: controlled credential/masking/error/loading state and lifecycle refs. The JSX now uses Username placeholder and has no practice/footer credentials. It keeps all existing validation and API/session paths.</p><details><summary>Read current setup excerpt</summary><pre><code>const Login = () =&gt; {
+  const { signIn, restoreError } = useAuth();
+  const [username, setUsername] = useState(&#x27;&#x27;);
+  const [password, setPassword] = useState(&#x27;&#x27;);
+  const [showPassword, setShowPassword] = useState(false);
+  const [usernameError, setUsernameError] = useState(false);
+  const [passwordError, setPasswordError] = useState(false);
+  const [error, setError] = useState&lt;string | null&gt;(null);
+  const [submitting, setSubmitting] = useState(false);
+  const busy = useRef(false);
+  const mounted = useRef(false);
+
+  useEffect(() =&gt; {
+    mounted.current = true;
+    return () =&gt; {
+      mounted.current = false;
+    };
+  }, []);
+
+  const submit = async () =&gt; {
+    if (busy.current || !mounted.current) {
+      return;
+    }
+    const missingUsername = !username.trim();
+// Setup excerpt; full component source is below.</code></pre></details></section><section class="profile-function" data-profile-function="useEffect" data-profile-line="36"><h4>useEffect · line36</h4><p>Mount/unmount marks whether async completions may update this Login. It is unchanged logic, shown in place because it is part of this component’s lifecycle.</p><details><summary>Read current function / hook source</summary><pre><code>useEffect(() =&gt; {
+    mounted.current = true;
+    return () =&gt; {
+      mounted.current = false;
+    };
+  }, [])</code></pre></details></section><section class="profile-function" data-profile-function="submit" data-profile-line="43"><h4>submit · line43</h4><p>Validate blank inputs before HTTP; lock immediately and show loading. Post credentials, whitelist user/token and await signIn. Username is trimmed while the typed password is passed unchanged. Your already-staged invalid-credential branch clears password; network and session-save errors retain existing recovery. No manual Home navigation.</p><details><summary>Read current function / hook source</summary><pre><code>const submit = async () =&gt; {
+    if (busy.current || !mounted.current) {
+      return;
+    }
+    const missingUsername = !username.trim();
+    const missingPassword = !password.trim();
+    setUsernameError(missingUsername);
+    setPasswordError(missingPassword);
+    setError(null);
+    if (missingUsername || missingPassword) {
+      return;
+    }
+    busy.current = true;
+    setSubmitting(true);
+    let savingSession = false;
+    try {
+      const { accessToken, ...user } = await loginUser(
+        username.trim(),
+        password,
+      );
+      if (!mounted.current) {
+        return;
+      }
+      savingSession = true;
+      await signIn(user, accessToken);
+      if (mounted.current) {
+        setPassword(&#x27;&#x27;);
+        setShowPassword(false);
+        Keyboard.dismiss();
+      }
+    } catch (cause) {
+      if (mounted.current) {
+        setError(
+          savingSession
+            ? &quot;Couldn&#x27;t save your login. Please try again.&quot;
+            : isInvalidCredentialsError(cause)
+            ? &#x27;Username or password is wrong&#x27;
+            : isConnectionError(cause)
+            ? &quot;Can&#x27;t reach the server. Check your internet connection.&quot;
+            : &quot;Couldn&#x27;t log in. Please try again.&quot;,
+        );
+        if (isInvalidCredentialsError(cause)) {
+          setPassword(&#x27;&#x27;);
+        }
+      }
+    } finally {
+      busy.current = false;
+      if (mounted.current) {
+        setSubmitting(false);
+      }
+    }
+  };</code></pre></details></section><details><summary>Read the full current file</summary><pre><code>import { useEffect, useRef, useState } from &#x27;react&#x27;;
+import {
+  ActivityIndicator,
+  Keyboard,
+  KeyboardAvoidingView,
+  Pressable,
+  ScrollView,
+  Text,
+  TextInput,
+  View,
+} from &#x27;react-native&#x27;;
+import { Ionicons } from &#x27;@react-native-vector-icons/ionicons/static&#x27;;
+import { SafeAreaView } from &#x27;react-native-safe-area-context&#x27;;
+import Brand from &#x27;../../components/Brand&#x27;;
+import {
+  isConnectionError,
+  isInvalidCredentialsError,
+  loginUser,
+} from &#x27;../../services/Api&#x27;;
+import { useAuth } from &#x27;../../services/Context/AuthContext&#x27;;
+import { theme } from &#x27;../../theme/theme&#x27;;
+import styles from &#x27;./style&#x27;;
+
+const Login = () =&gt; {
+  const { signIn, restoreError } = useAuth();
+  const [username, setUsername] = useState(&#x27;&#x27;);
+  const [password, setPassword] = useState(&#x27;&#x27;);
+  const [showPassword, setShowPassword] = useState(false);
+  const [usernameError, setUsernameError] = useState(false);
+  const [passwordError, setPasswordError] = useState(false);
+  const [error, setError] = useState&lt;string | null&gt;(null);
+  const [submitting, setSubmitting] = useState(false);
+  const busy = useRef(false);
+  const mounted = useRef(false);
+
+  useEffect(() =&gt; {
+    mounted.current = true;
+    return () =&gt; {
+      mounted.current = false;
+    };
+  }, []);
+
+  const submit = async () =&gt; {
+    if (busy.current || !mounted.current) {
+      return;
+    }
+    const missingUsername = !username.trim();
+    const missingPassword = !password.trim();
+    setUsernameError(missingUsername);
+    setPasswordError(missingPassword);
+    setError(null);
+    if (missingUsername || missingPassword) {
+      return;
+    }
+    busy.current = true;
+    setSubmitting(true);
+    let savingSession = false;
+    try {
+      const { accessToken, ...user } = await loginUser(
+        username.trim(),
+        password,
+      );
+      if (!mounted.current) {
+        return;
+      }
+      savingSession = true;
+      await signIn(user, accessToken);
+      if (mounted.current) {
+        setPassword(&#x27;&#x27;);
+        setShowPassword(false);
+        Keyboard.dismiss();
+      }
+    } catch (cause) {
+      if (mounted.current) {
+        setError(
+          savingSession
+            ? &quot;Couldn&#x27;t save your login. Please try again.&quot;
+            : isInvalidCredentialsError(cause)
+            ? &#x27;Username or password is wrong&#x27;
+            : isConnectionError(cause)
+            ? &quot;Can&#x27;t reach the server. Check your internet connection.&quot;
+            : &quot;Couldn&#x27;t log in. Please try again.&quot;,
+        );
+        if (isInvalidCredentialsError(cause)) {
+          setPassword(&#x27;&#x27;);
+        }
+      }
+    } finally {
+      busy.current = false;
+      if (mounted.current) {
+        setSubmitting(false);
+      }
+    }
+  };
+
+  return (
+    &lt;SafeAreaView style={styles.screen}&gt;
+      &lt;KeyboardAvoidingView behavior=&quot;padding&quot; style={styles.screen}&gt;
+        &lt;ScrollView
+          contentContainerStyle={styles.content}
+          keyboardShouldPersistTaps=&quot;handled&quot;
+        &gt;
+          &lt;View style={styles.form}&gt;
+            &lt;View style={styles.intro}&gt;
+              &lt;Brand /&gt;
+              &lt;Text accessibilityRole=&quot;header&quot; style={styles.heading}&gt;
+                SiteCheck
+              &lt;/Text&gt;
+              &lt;Text style={styles.description}&gt;
+                Log in to start your inspections
+              &lt;/Text&gt;
+            &lt;/View&gt;
+            {(error || restoreError) &amp;&amp; (
+              &lt;View style={styles.errorBox} accessibilityRole=&quot;alert&quot;&gt;
+                &lt;Ionicons
+                  name=&quot;alert-circle-outline&quot;
+                  size={theme.fontSize.body}
+                  color={theme.colors.danger}
+                  accessible={false}
+                /&gt;
+                &lt;View style={styles.errorContent}&gt;
+                  &lt;Text style={styles.error}&gt;{error || restoreError}&lt;/Text&gt;
+                  {error === &#x27;Username or password is wrong&#x27; ? (
+                    &lt;Text style={styles.errorDetail}&gt;
+                      Check them and try again.
+                    &lt;/Text&gt;
+                  ) : null}
+                &lt;/View&gt;
+              &lt;/View&gt;
+            )}
+            &lt;View style={styles.field}&gt;
+              &lt;Text style={styles.label}&gt;Username&lt;/Text&gt;
+              &lt;TextInput
+                accessibilityLabel=&quot;Username&quot;
+                accessibilityState={{ disabled: submitting }}
+                value={username}
+                onChangeText={value =&gt; {
+                  setUsername(value);
+                  setUsernameError(false);
+                  setError(null);
+                }}
+                autoCapitalize=&quot;none&quot;
+                autoCorrect={false}
+                autoComplete=&quot;username&quot;
+                placeholder=&quot;Username&quot;
+                placeholderTextColor={theme.colors.mutedText}
+                editable={!submitting}
+                style={[styles.input, usernameError &amp;&amp; styles.invalidInput]}
+              /&gt;
+              {usernameError &amp;&amp; (
+                &lt;Text accessibilityRole=&quot;alert&quot; style={styles.error}&gt;
+                  Enter your username
+                &lt;/Text&gt;
+              )}
+            &lt;/View&gt;
+            &lt;View style={styles.field}&gt;
+              &lt;Text style={styles.label}&gt;Password&lt;/Text&gt;
+              &lt;View
+                style={[
+                  styles.passwordField,
+                  passwordError &amp;&amp; styles.invalidInput,
+                ]}
+              &gt;
+                &lt;TextInput
+                  accessibilityLabel=&quot;Password&quot;
+                  accessibilityState={{ disabled: submitting }}
+                  value={password}
+                  onChangeText={value =&gt; {
+                    setPassword(value);
+                    setPasswordError(false);
+                    setError(null);
+                  }}
+                  secureTextEntry={!showPassword}
+                  autoCapitalize=&quot;none&quot;
+                  autoCorrect={false}
+                  autoComplete=&quot;current-password&quot;
+                  placeholder=&quot;Your password&quot;
+                  placeholderTextColor={theme.colors.mutedText}
+                  editable={!submitting}
+                  returnKeyType=&quot;go&quot;
+                  onSubmitEditing={submit}
+                  style={styles.passwordInput}
+                /&gt;
+                &lt;Pressable
+                  accessibilityRole=&quot;button&quot;
+                  accessibilityLabel={
+                    showPassword ? &#x27;Hide password&#x27; : &#x27;Show password&#x27;
+                  }
+                  accessibilityState={{ disabled: submitting }}
+                  disabled={submitting}
+                  onPress={() =&gt; setShowPassword(current =&gt; !current)}
+                  style={styles.eyeButton}
+                &gt;
+                  &lt;Ionicons
+                    name={showPassword ? &#x27;eye-off-outline&#x27; : &#x27;eye-outline&#x27;}
+                    size={theme.fontSize.title}
+                    color={theme.colors.mutedText}
+                    accessible={false}
+                  /&gt;
+                &lt;/Pressable&gt;
+              &lt;/View&gt;
+              {passwordError &amp;&amp; (
+                &lt;Text accessibilityRole=&quot;alert&quot; style={styles.error}&gt;
+                  Enter your password
+                &lt;/Text&gt;
+              )}
+            &lt;/View&gt;
+            &lt;Pressable
+              accessibilityRole=&quot;button&quot;
+              accessibilityLabel=&quot;Log in&quot;
+              accessibilityState={{ disabled: submitting, busy: submitting }}
+              disabled={submitting}
+              onPress={submit}
+              style={({ pressed }) =&gt; [
+                styles.button,
+                submitting &amp;&amp; styles.disabled,
+                pressed &amp;&amp; styles.pressed,
+              ]}
+            &gt;
+              {submitting ? (
+                &lt;ActivityIndicator
+                  accessibilityLabel=&quot;Logging in&quot;
+                  color={theme.colors.onPrimary}
+                /&gt;
+              ) : (
+                &lt;Text style={styles.buttonText}&gt;Log in&lt;/Text&gt;
+              )}
+            &lt;/Pressable&gt;
+          &lt;/View&gt;
+        &lt;/ScrollView&gt;
+      &lt;/KeyboardAvoidingView&gt;
+    &lt;/SafeAreaView&gt;
+  );
+};
+
+export default Login;</code></pre></details><details><summary>Inspect actual main f53fc1e → working code changes</summary><pre><code><span class="diff-line">diff --git a/src/modules/Login/index.tsx b/src/modules/Login/index.tsx</span>
+<span class="diff-line">index 542b82a..8b3857a 100644</span>
+<span class="diff-line">--- a/src/modules/Login/index.tsx</span>
+<span class="diff-line">+++ b/src/modules/Login/index.tsx</span>
+<span class="diff-hunk">@@ -21,7 +21,7 @@ import { useAuth } from &#x27;../../services/Context/AuthContext&#x27;;</span>
+<span class="diff-line"> import { theme } from &#x27;../../theme/theme&#x27;;</span>
+<span class="diff-line"> import styles from &#x27;./style&#x27;;</span>
+<span class="diff-line"> </span>
+<span class="diff-del">-function Login() {</span>
+<span class="diff-add">+const Login = () =&gt; {</span>
+<span class="diff-line">   const { signIn, restoreError } = useAuth();</span>
+<span class="diff-line">   const [username, setUsername] = useState(&#x27;&#x27;);</span>
+<span class="diff-line">   const [password, setPassword] = useState(&#x27;&#x27;);</span>
+<span class="diff-hunk">@@ -40,7 +40,7 @@ function Login() {</span>
+<span class="diff-line">     };</span>
+<span class="diff-line">   }, []);</span>
+<span class="diff-line"> </span>
+<span class="diff-del">-  async function submit() {</span>
+<span class="diff-add">+  const submit = async () =&gt; {</span>
+<span class="diff-line">     if (busy.current || !mounted.current) {</span>
+<span class="diff-line">       return;</span>
+<span class="diff-line">     }</span>
+<span class="diff-hunk">@@ -81,6 +81,9 @@ function Login() {</span>
+<span class="diff-line">             ? &quot;Can&#x27;t reach the server. Check your internet connection.&quot;</span>
+<span class="diff-line">             : &quot;Couldn&#x27;t log in. Please try again.&quot;,</span>
+<span class="diff-line">         );</span>
+<span class="diff-add">+        if (isInvalidCredentialsError(cause)) {</span>
+<span class="diff-add">+          setPassword(&#x27;&#x27;);</span>
+<span class="diff-add">+        }</span>
+<span class="diff-line">       }</span>
+<span class="diff-line">     } finally {</span>
+<span class="diff-line">       busy.current = false;</span>
+<span class="diff-hunk">@@ -88,7 +91,7 @@ function Login() {</span>
+<span class="diff-line">         setSubmitting(false);</span>
+<span class="diff-line">       }</span>
+<span class="diff-line">     }</span>
+<span class="diff-del">-  }</span>
+<span class="diff-add">+  };</span>
+<span class="diff-line"> </span>
+<span class="diff-line">   return (</span>
+<span class="diff-line">     &lt;SafeAreaView style={styles.screen}&gt;</span>
+<span class="diff-hunk">@@ -139,7 +142,7 @@ function Login() {</span>
+<span class="diff-line">                 autoCapitalize=&quot;none&quot;</span>
+<span class="diff-line">                 autoCorrect={false}</span>
+<span class="diff-line">                 autoComplete=&quot;username&quot;</span>
+<span class="diff-del">-                placeholder=&quot;emilys&quot;</span>
+<span class="diff-add">+                placeholder=&quot;Username&quot;</span>
+<span class="diff-line">                 placeholderTextColor={theme.colors.mutedText}</span>
+<span class="diff-line">                 editable={!submitting}</span>
+<span class="diff-line">                 style={[styles.input, usernameError &amp;&amp; styles.invalidInput]}</span>
+<span class="diff-hunk">@@ -224,14 +227,10 @@ function Login() {</span>
+<span class="diff-line">               )}</span>
+<span class="diff-line">             &lt;/Pressable&gt;</span>
+<span class="diff-line">           &lt;/View&gt;</span>
+<span class="diff-del">-          &lt;Text style={styles.practice}&gt;</span>
+<span class="diff-del">-            Practice users: dummyjson.com/users, for example emilys /</span>
+<span class="diff-del">-            emilyspass.</span>
+<span class="diff-del">-          &lt;/Text&gt;</span>
+<span class="diff-line">         &lt;/ScrollView&gt;</span>
+<span class="diff-line">       &lt;/KeyboardAvoidingView&gt;</span>
+<span class="diff-line">     &lt;/SafeAreaView&gt;</span>
+<span class="diff-line">   );</span>
+<span class="diff-del">-}</span>
+<span class="diff-add">+};</span>
+<span class="diff-line"> </span>
+<span class="diff-line"> export default Login;</span></code></pre></details></article><article class="profile-change-card" id="profile-file-2" data-profile-path="src/modules/Login/style.ts"><p class="mini-path">02 · src/modules/Login/style.ts</p><h3>src/modules/Login/style.ts</h3><p>Screen/form/input/error/button theme styles. Removes the now-unused practice style after its footer JSX is removed; no new palette or layout framework.</p><details><summary>Read the full current file</summary><pre><code>import { StyleSheet } from &#x27;react-native&#x27;;
+import { theme } from &#x27;../../theme/theme&#x27;;
+
+export default StyleSheet.create({
+  screen: { flex: 1, backgroundColor: theme.colors.background },
+  content: { flexGrow: 1, padding: theme.spacing.lg },
+  form: { gap: theme.spacing.lg, marginTop: theme.spacing.large * 2 },
+  intro: { gap: theme.spacing.sm, marginBottom: theme.spacing.sm },
+  heading: {
+    color: theme.colors.text,
+    fontSize: theme.fontSize.brand,
+    fontWeight: &#x27;700&#x27;,
+  },
+  description: { color: theme.colors.mutedText, fontSize: theme.fontSize.body },
+  field: { gap: theme.spacing.sm },
+  label: {
+    color: theme.colors.text,
+    fontSize: theme.fontSize.small,
+    fontWeight: &#x27;600&#x27;,
+  },
+  input: {
+    minHeight: theme.size.touchTarget,
+    paddingHorizontal: theme.spacing.md,
+    paddingVertical: theme.spacing.md,
+    borderWidth: 1,
+    borderColor: theme.colors.border,
+    borderRadius: theme.radius.input,
+    color: theme.colors.text,
+    fontSize: theme.fontSize.body,
+    backgroundColor: theme.colors.card,
+  },
+  passwordField: {
+    flexDirection: &#x27;row&#x27;,
+    alignItems: &#x27;center&#x27;,
+    borderWidth: 1,
+    borderColor: theme.colors.border,
+    borderRadius: theme.radius.input,
+    backgroundColor: theme.colors.card,
+  },
+  passwordInput: {
+    flex: 1,
+    minHeight: theme.size.touchTarget,
+    paddingHorizontal: theme.spacing.md,
+    paddingVertical: theme.spacing.md,
+    color: theme.colors.text,
+    fontSize: theme.fontSize.body,
+  },
+  eyeButton: {
+    width: theme.size.touchTarget,
+    minHeight: theme.size.touchTarget,
+    alignItems: &#x27;center&#x27;,
+    justifyContent: &#x27;center&#x27;,
+  },
+  invalidInput: { borderColor: theme.colors.danger },
+  error: { color: theme.colors.danger, fontSize: theme.fontSize.small },
+  errorDetail: { color: theme.colors.text, fontSize: theme.fontSize.small },
+  errorContent: { flex: 1, gap: theme.spacing.xs },
+  errorBox: {
+    flexDirection: &#x27;row&#x27;,
+    alignItems: &#x27;flex-start&#x27;,
+    padding: theme.spacing.md,
+    gap: theme.spacing.sm,
+    borderWidth: 1,
+    borderColor: theme.colors.dangerBorder,
+    borderRadius: theme.radius.card,
+    backgroundColor: theme.colors.dangerSurface,
+  },
+  button: {
+    minHeight: theme.size.touchTarget,
+    alignItems: &#x27;center&#x27;,
+    justifyContent: &#x27;center&#x27;,
+    padding: theme.spacing.md,
+    borderRadius: theme.radius.input,
+    backgroundColor: theme.colors.primary,
+  },
+  buttonText: {
+    color: theme.colors.onPrimary,
+    fontSize: theme.fontSize.body,
+    fontWeight: &#x27;600&#x27;,
+  },
+  disabled: { opacity: 0.5 },
+  pressed: { opacity: 0.7 },
+});</code></pre></details><details><summary>Inspect actual main f53fc1e → working code changes</summary><pre><code><span class="diff-line">diff --git a/src/modules/Login/style.ts b/src/modules/Login/style.ts</span>
+<span class="diff-line">index 3267b5d..76f9d68 100644</span>
+<span class="diff-line">--- a/src/modules/Login/style.ts</span>
+<span class="diff-line">+++ b/src/modules/Login/style.ts</span>
+<span class="diff-hunk">@@ -78,14 +78,6 @@ export default StyleSheet.create({</span>
+<span class="diff-line">     fontSize: theme.fontSize.body,</span>
+<span class="diff-line">     fontWeight: &#x27;600&#x27;,</span>
+<span class="diff-line">   },</span>
+<span class="diff-del">-  practice: {</span>
+<span class="diff-del">-    marginTop: &#x27;auto&#x27;,</span>
+<span class="diff-del">-    paddingTop: theme.spacing.large,</span>
+<span class="diff-del">-    paddingBottom: theme.spacing.section,</span>
+<span class="diff-del">-    textAlign: &#x27;center&#x27;,</span>
+<span class="diff-del">-    color: theme.colors.mutedText,</span>
+<span class="diff-del">-    fontSize: theme.fontSize.small,</span>
+<span class="diff-del">-  },</span>
+<span class="diff-line">   disabled: { opacity: 0.5 },</span>
+<span class="diff-line">   pressed: { opacity: 0.7 },</span>
+<span class="diff-line"> });</span></code></pre></details></article><article class="profile-change-card" id="profile-file-3" data-profile-path="src/modules/Profile/index.tsx"><p class="mini-path">03 · src/modules/Profile/index.tsx</p><h3>src/modules/Profile/index.tsx</h3><p>The ProfileTab screen reads current identity, displays image/initials and app information, and owns the confirmation UI. It reuses AuthContext for actual logout rather than touching stored inspections itself.</p><section class="profile-function" data-profile-function="Profile" data-profile-line="18"><h4>Profile · line18</h4><p>Component setup derives name, image URL and uppercase initials from Context. It owns render state and refs for the dialog/logout lifecycle. Version comes from existing package metadata. No API request, new profile key or avatar editor.</p><details><summary>Read current setup excerpt</summary><pre><code>const Profile = () =&gt; {
+  const { user, signOut } = useAuth();
+  const [submitting, setSubmitting] = useState(false);
+  const [confirming, setConfirming] = useState(false);
+  const [failedImage, setFailedImage] = useState&lt;string | null&gt;(null);
+  const [error, setError] = useState&lt;string | null&gt;(null);
+  const busy = useRef(false);
+  const confirmationOpen = useRef(false);
+  const mounted = useRef(false);
+  const name =
+    `${user?.firstName ?? &#x27;&#x27;} ${user?.lastName ?? &#x27;&#x27;}`.trim() || user?.username;
+  const image = user?.image.trim();
+  const initials =
+    `${user?.firstName.trim()[0] ?? &#x27;&#x27;}${
+      user?.lastName.trim()[0] ?? &#x27;&#x27;
+    }`.toUpperCase() ||
+    user?.username[0]?.toUpperCase() ||
+    &#x27;?&#x27;;
+
+  useEffect(() =&gt; {
+    mounted.current = true;
+    return () =&gt; {
+      mounted.current = false;
+      confirmationOpen.current = false;
+// Setup excerpt; full component source is below.</code></pre></details></section><section class="profile-function" data-profile-function="useEffect" data-profile-line="37"><h4>useEffect · line37</h4><p>Marks mounted state and clears the confirmation-open flag on unmount. Captured callbacks after the old auth tree leaves cannot start work.</p><details><summary>Read current function / hook source</summary><pre><code>useEffect(() =&gt; {
+    mounted.current = true;
+    return () =&gt; {
+      mounted.current = false;
+      confirmationOpen.current = false;
+    };
+  }, [])</code></pre></details></section><section class="profile-function" data-profile-function="logOut" data-profile-line="45"><h4>logOut · line45</h4><p>The existing async owner is reused with arrow syntax. busy ref locks immediately, submitting renders spinner, catch shows a friendly error, finally releases the action and updates visible state only while mounted. It calls unchanged signOut.</p><details><summary>Read current function / hook source</summary><pre><code>const logOut = async () =&gt; {
+    if (busy.current || !mounted.current) {
+      return;
+    }
+    busy.current = true;
+    setSubmitting(true);
+    setError(null);
+    try {
+      await signOut();
+    } catch {
+      if (mounted.current) {
+        setError(&quot;Couldn&#x27;t log out. Please try again.&quot;);
+      }
+    } finally {
+      busy.current = false;
+      if (mounted.current) {
+        setSubmitting(false);
+      }
+    }
+  };</code></pre></details></section><section class="profile-function" data-profile-function="askToLogOut" data-profile-line="66"><h4>askToLogOut · line66</h4><p>The first action only sets the synchronous confirmation flag and confirming state. The shared camera-style NotificationModal shows Cancel and red Log out. Nothing is removed yet.</p><details><summary>Read current function / hook source</summary><pre><code>const askToLogOut = () =&gt; {
+    if (busy.current || confirmationOpen.current || !mounted.current) {
+      return;
+    }
+    confirmationOpen.current = true;
+    setConfirming(true);
+    setError(null);
+  };</code></pre></details></section><section class="profile-function" data-profile-function="finishConfirmation" data-profile-line="75"><h4>finishConfirmation · line75</h4><p>Consumes the active confirmation by clearing its ref before invoking logOut for index1. Cancel/undefined dismissal closes without cleanup. The mounted/ref guard blocks a repeated or stale response.</p><details><summary>Read current function / hook source</summary><pre><code>const finishConfirmation = (index?: number) =&gt; {
+    if (!confirmationOpen.current || !mounted.current) {
+      return;
+    }
+    confirmationOpen.current = false;
+    setConfirming(false);
+    if (index === 1) {
+      return logOut();
+    }
+  };</code></pre></details></section><details><summary>Read the full current file</summary><pre><code>import { useEffect, useRef, useState } from &#x27;react&#x27;;
+import {
+  ActivityIndicator,
+  Image,
+  Pressable,
+  ScrollView,
+  Text,
+  View,
+} from &#x27;react-native&#x27;;
+import { SafeAreaView } from &#x27;react-native-safe-area-context&#x27;;
+import { Ionicons } from &#x27;@react-native-vector-icons/ionicons/static&#x27;;
+import { version } from &#x27;../../../package.json&#x27;;
+import NotificationModal from &#x27;../../components/NotificationModal&#x27;;
+import { useAuth } from &#x27;../../services/Context/AuthContext&#x27;;
+import { theme } from &#x27;../../theme/theme&#x27;;
+import styles from &#x27;./style&#x27;;
+
+const Profile = () =&gt; {
+  const { user, signOut } = useAuth();
+  const [submitting, setSubmitting] = useState(false);
+  const [confirming, setConfirming] = useState(false);
+  const [failedImage, setFailedImage] = useState&lt;string | null&gt;(null);
+  const [error, setError] = useState&lt;string | null&gt;(null);
+  const busy = useRef(false);
+  const confirmationOpen = useRef(false);
+  const mounted = useRef(false);
+  const name =
+    `${user?.firstName ?? &#x27;&#x27;} ${user?.lastName ?? &#x27;&#x27;}`.trim() || user?.username;
+  const image = user?.image.trim();
+  const initials =
+    `${user?.firstName.trim()[0] ?? &#x27;&#x27;}${
+      user?.lastName.trim()[0] ?? &#x27;&#x27;
+    }`.toUpperCase() ||
+    user?.username[0]?.toUpperCase() ||
+    &#x27;?&#x27;;
+
+  useEffect(() =&gt; {
+    mounted.current = true;
+    return () =&gt; {
+      mounted.current = false;
+      confirmationOpen.current = false;
+    };
+  }, []);
+
+  const logOut = async () =&gt; {
+    if (busy.current || !mounted.current) {
+      return;
+    }
+    busy.current = true;
+    setSubmitting(true);
+    setError(null);
+    try {
+      await signOut();
+    } catch {
+      if (mounted.current) {
+        setError(&quot;Couldn&#x27;t log out. Please try again.&quot;);
+      }
+    } finally {
+      busy.current = false;
+      if (mounted.current) {
+        setSubmitting(false);
+      }
+    }
+  };
+
+  const askToLogOut = () =&gt; {
+    if (busy.current || confirmationOpen.current || !mounted.current) {
+      return;
+    }
+    confirmationOpen.current = true;
+    setConfirming(true);
+    setError(null);
+  };
+
+  const finishConfirmation = (index?: number) =&gt; {
+    if (!confirmationOpen.current || !mounted.current) {
+      return;
+    }
+    confirmationOpen.current = false;
+    setConfirming(false);
+    if (index === 1) {
+      return logOut();
+    }
+  };
+
+  return (
+    &lt;SafeAreaView edges={[&#x27;top&#x27;, &#x27;left&#x27;, &#x27;right&#x27;]} style={styles.screen}&gt;
+      &lt;ScrollView contentContainerStyle={styles.content}&gt;
+        &lt;Text accessibilityRole=&quot;header&quot; style={styles.heading}&gt;
+          Profile
+        &lt;/Text&gt;
+        &lt;View style={[styles.card, styles.identity]}&gt;
+          &lt;View style={styles.avatar}&gt;
+            {image &amp;&amp; image !== failedImage ? (
+              &lt;Image
+                source={{ uri: image }}
+                style={styles.avatarImage}
+                accessibilityLabel={`${name}&#x27;s profile photo`}
+                onError={() =&gt; setFailedImage(image)}
+              /&gt;
+            ) : (
+              &lt;Text
+                style={styles.initials}
+                accessibilityLabel={`Initials for ${name}`}
+              &gt;
+                {initials}
+              &lt;/Text&gt;
+            )}
+          &lt;/View&gt;
+          &lt;View style={styles.details}&gt;
+            &lt;Text style={styles.name}&gt;{name}&lt;/Text&gt;
+            &lt;Text style={styles.email}&gt;{user?.email}&lt;/Text&gt;
+          &lt;/View&gt;
+        &lt;/View&gt;
+        &lt;View style={styles.appSection}&gt;
+          &lt;Text style={styles.sectionLabel}&gt;APP&lt;/Text&gt;
+          &lt;View style={[styles.card, styles.appCard]}&gt;
+            &lt;View style={[styles.infoRow, styles.divider]}&gt;
+              &lt;Text style={styles.infoLabel}&gt;Version&lt;/Text&gt;
+              &lt;Text style={styles.infoValue}&gt;{version}&lt;/Text&gt;
+            &lt;/View&gt;
+            &lt;View style={styles.infoRow}&gt;
+              &lt;Text style={styles.infoLabel}&gt;Log in with&lt;/Text&gt;
+              &lt;Text style={styles.infoValue}&gt;dummyjson.com&lt;/Text&gt;
+            &lt;/View&gt;
+          &lt;/View&gt;
+        &lt;/View&gt;
+        {error &amp;&amp; (
+          &lt;Text accessibilityRole=&quot;alert&quot; style={styles.error}&gt;
+            {error}
+          &lt;/Text&gt;
+        )}
+        &lt;Pressable
+          accessibilityRole=&quot;button&quot;
+          accessibilityLabel=&quot;Log out&quot;
+          accessibilityState={{ disabled: submitting, busy: submitting }}
+          disabled={submitting}
+          onPress={askToLogOut}
+          style={({ pressed }) =&gt; [styles.button, pressed &amp;&amp; styles.pressed]}
+        &gt;
+          {submitting ? (
+            &lt;ActivityIndicator
+              color={theme.colors.danger}
+              accessibilityLabel=&quot;Logging out&quot;
+            /&gt;
+          ) : (
+            &lt;&gt;
+              &lt;Ionicons
+                name=&quot;log-out-outline&quot;
+                size={theme.fontSize.body}
+                color={theme.colors.danger}
+                accessible={false}
+              /&gt;
+              &lt;Text style={styles.buttonText}&gt;Log out&lt;/Text&gt;
+            &lt;/&gt;
+          )}
+        &lt;/Pressable&gt;
+      &lt;/ScrollView&gt;
+      &lt;NotificationModal
+        notification={
+          confirming
+            ? {
+                title: &#x27;Log out?&#x27;,
+                message:
+                  &#x27;Your inspections and photos will stay saved on this phone.&#x27;,
+                actions: [
+                  { text: &#x27;Cancel&#x27;, variant: &#x27;secondary&#x27; },
+                  { text: &#x27;Log out&#x27;, variant: &#x27;danger&#x27; },
+                ],
+              }
+            : null
+        }
+        onAction={finishConfirmation}
+        onDismiss={() =&gt; finishConfirmation()}
+      /&gt;
+    &lt;/SafeAreaView&gt;
+  );
+};
+
+export default Profile;</code></pre></details><details><summary>Inspect actual main f53fc1e → working code changes</summary><pre><code><span class="diff-line">diff --git a/src/modules/Profile/index.tsx b/src/modules/Profile/index.tsx</span>
+<span class="diff-line">index a7d3734..800816a 100644</span>
+<span class="diff-line">--- a/src/modules/Profile/index.tsx</span>
+<span class="diff-line">+++ b/src/modules/Profile/index.tsx</span>
+<span class="diff-hunk">@@ -1,31 +1,48 @@</span>
+<span class="diff-line"> import { useEffect, useRef, useState } from &#x27;react&#x27;;</span>
+<span class="diff-line"> import {</span>
+<span class="diff-line">   ActivityIndicator,</span>
+<span class="diff-add">+  Image,</span>
+<span class="diff-line">   Pressable,</span>
+<span class="diff-line">   ScrollView,</span>
+<span class="diff-line">   Text,</span>
+<span class="diff-line">   View,</span>
+<span class="diff-line"> } from &#x27;react-native&#x27;;</span>
+<span class="diff-line"> import { SafeAreaView } from &#x27;react-native-safe-area-context&#x27;;</span>
+<span class="diff-add">+import { Ionicons } from &#x27;@react-native-vector-icons/ionicons/static&#x27;;</span>
+<span class="diff-add">+import { version } from &#x27;../../../package.json&#x27;;</span>
+<span class="diff-add">+import NotificationModal from &#x27;../../components/NotificationModal&#x27;;</span>
+<span class="diff-line"> import { useAuth } from &#x27;../../services/Context/AuthContext&#x27;;</span>
+<span class="diff-line"> import { theme } from &#x27;../../theme/theme&#x27;;</span>
+<span class="diff-line"> import styles from &#x27;./style&#x27;;</span>
+<span class="diff-line"> </span>
+<span class="diff-del">-function Profile() {</span>
+<span class="diff-add">+const Profile = () =&gt; {</span>
+<span class="diff-line">   const { user, signOut } = useAuth();</span>
+<span class="diff-line">   const [submitting, setSubmitting] = useState(false);</span>
+<span class="diff-add">+  const [confirming, setConfirming] = useState(false);</span>
+<span class="diff-add">+  const [failedImage, setFailedImage] = useState&lt;string | null&gt;(null);</span>
+<span class="diff-line">   const [error, setError] = useState&lt;string | null&gt;(null);</span>
+<span class="diff-line">   const busy = useRef(false);</span>
+<span class="diff-add">+  const confirmationOpen = useRef(false);</span>
+<span class="diff-line">   const mounted = useRef(false);</span>
+<span class="diff-add">+  const name =</span>
+<span class="diff-add">+    `${user?.firstName ?? &#x27;&#x27;} ${user?.lastName ?? &#x27;&#x27;}`.trim() || user?.username;</span>
+<span class="diff-add">+  const image = user?.image.trim();</span>
+<span class="diff-add">+  const initials =</span>
+<span class="diff-add">+    `${user?.firstName.trim()[0] ?? &#x27;&#x27;}${</span>
+<span class="diff-add">+      user?.lastName.trim()[0] ?? &#x27;&#x27;</span>
+<span class="diff-add">+    }`.toUpperCase() ||</span>
+<span class="diff-add">+    user?.username[0]?.toUpperCase() ||</span>
+<span class="diff-add">+    &#x27;?&#x27;;</span>
+<span class="diff-line"> </span>
+<span class="diff-line">   useEffect(() =&gt; {</span>
+<span class="diff-line">     mounted.current = true;</span>
+<span class="diff-line">     return () =&gt; {</span>
+<span class="diff-line">       mounted.current = false;</span>
+<span class="diff-add">+      confirmationOpen.current = false;</span>
+<span class="diff-line">     };</span>
+<span class="diff-line">   }, []);</span>
+<span class="diff-line"> </span>
+<span class="diff-del">-  async function logOut() {</span>
+<span class="diff-add">+  const logOut = async () =&gt; {</span>
+<span class="diff-line">     if (busy.current || !mounted.current) {</span>
+<span class="diff-line">       return;</span>
+<span class="diff-line">     }</span>
+<span class="diff-hunk">@@ -44,7 +61,27 @@ function Profile() {</span>
+<span class="diff-line">         setSubmitting(false);</span>
+<span class="diff-line">       }</span>
+<span class="diff-line">     }</span>
+<span class="diff-del">-  }</span>
+<span class="diff-add">+  };</span>
+<span class="diff-add">+</span>
+<span class="diff-add">+  const askToLogOut = () =&gt; {</span>
+<span class="diff-add">+    if (busy.current || confirmationOpen.current || !mounted.current) {</span>
+<span class="diff-add">+      return;</span>
+<span class="diff-add">+    }</span>
+<span class="diff-add">+    confirmationOpen.current = true;</span>
+<span class="diff-add">+    setConfirming(true);</span>
+<span class="diff-add">+    setError(null);</span>
+<span class="diff-add">+  };</span>
+<span class="diff-add">+</span>
+<span class="diff-add">+  const finishConfirmation = (index?: number) =&gt; {</span>
+<span class="diff-add">+    if (!confirmationOpen.current || !mounted.current) {</span>
+<span class="diff-add">+      return;</span>
+<span class="diff-add">+    }</span>
+<span class="diff-add">+    confirmationOpen.current = false;</span>
+<span class="diff-add">+    setConfirming(false);</span>
+<span class="diff-add">+    if (index === 1) {</span>
+<span class="diff-add">+      return logOut();</span>
+<span class="diff-add">+    }</span>
+<span class="diff-add">+  };</span>
+<span class="diff-line"> </span>
+<span class="diff-line">   return (</span>
+<span class="diff-line">     &lt;SafeAreaView edges={[&#x27;top&#x27;, &#x27;left&#x27;, &#x27;right&#x27;]} style={styles.screen}&gt;</span>
+<span class="diff-hunk">@@ -52,11 +89,41 @@ function Profile() {</span>
+<span class="diff-line">         &lt;Text accessibilityRole=&quot;header&quot; style={styles.heading}&gt;</span>
+<span class="diff-line">           Profile</span>
+<span class="diff-line">         &lt;/Text&gt;</span>
+<span class="diff-del">-        &lt;View style={styles.card}&gt;</span>
+<span class="diff-del">-          &lt;Text style={styles.name}&gt;</span>
+<span class="diff-del">-            {user?.firstName} {user?.lastName}</span>
+<span class="diff-del">-          &lt;/Text&gt;</span>
+<span class="diff-del">-          &lt;Text style={styles.email}&gt;{user?.email}&lt;/Text&gt;</span>
+<span class="diff-add">+        &lt;View style={[styles.card, styles.identity]}&gt;</span>
+<span class="diff-add">+          &lt;View style={styles.avatar}&gt;</span>
+<span class="diff-add">+            {image &amp;&amp; image !== failedImage ? (</span>
+<span class="diff-add">+              &lt;Image</span>
+<span class="diff-add">+                source={{ uri: image }}</span>
+<span class="diff-add">+                style={styles.avatarImage}</span>
+<span class="diff-add">+                accessibilityLabel={`${name}&#x27;s profile photo`}</span>
+<span class="diff-add">+                onError={() =&gt; setFailedImage(image)}</span>
+<span class="diff-add">+              /&gt;</span>
+<span class="diff-add">+            ) : (</span>
+<span class="diff-add">+              &lt;Text</span>
+<span class="diff-add">+                style={styles.initials}</span>
+<span class="diff-add">+                accessibilityLabel={`Initials for ${name}`}</span>
+<span class="diff-add">+              &gt;</span>
+<span class="diff-add">+                {initials}</span>
+<span class="diff-add">+              &lt;/Text&gt;</span>
+<span class="diff-add">+            )}</span>
+<span class="diff-add">+          &lt;/View&gt;</span>
+<span class="diff-add">+          &lt;View style={styles.details}&gt;</span>
+<span class="diff-add">+            &lt;Text style={styles.name}&gt;{name}&lt;/Text&gt;</span>
+<span class="diff-add">+            &lt;Text style={styles.email}&gt;{user?.email}&lt;/Text&gt;</span>
+<span class="diff-add">+          &lt;/View&gt;</span>
+<span class="diff-add">+        &lt;/View&gt;</span>
+<span class="diff-add">+        &lt;View style={styles.appSection}&gt;</span>
+<span class="diff-add">+          &lt;Text style={styles.sectionLabel}&gt;APP&lt;/Text&gt;</span>
+<span class="diff-add">+          &lt;View style={[styles.card, styles.appCard]}&gt;</span>
+<span class="diff-add">+            &lt;View style={[styles.infoRow, styles.divider]}&gt;</span>
+<span class="diff-add">+              &lt;Text style={styles.infoLabel}&gt;Version&lt;/Text&gt;</span>
+<span class="diff-add">+              &lt;Text style={styles.infoValue}&gt;{version}&lt;/Text&gt;</span>
+<span class="diff-add">+            &lt;/View&gt;</span>
+<span class="diff-add">+            &lt;View style={styles.infoRow}&gt;</span>
+<span class="diff-add">+              &lt;Text style={styles.infoLabel}&gt;Log in with&lt;/Text&gt;</span>
+<span class="diff-add">+              &lt;Text style={styles.infoValue}&gt;dummyjson.com&lt;/Text&gt;</span>
+<span class="diff-add">+            &lt;/View&gt;</span>
+<span class="diff-add">+          &lt;/View&gt;</span>
+<span class="diff-line">         &lt;/View&gt;</span>
+<span class="diff-line">         {error &amp;&amp; (</span>
+<span class="diff-line">           &lt;Text accessibilityRole=&quot;alert&quot; style={styles.error}&gt;</span>
+<span class="diff-hunk">@@ -68,7 +135,7 @@ function Profile() {</span>
+<span class="diff-line">           accessibilityLabel=&quot;Log out&quot;</span>
+<span class="diff-line">           accessibilityState={{ disabled: submitting, busy: submitting }}</span>
+<span class="diff-line">           disabled={submitting}</span>
+<span class="diff-del">-          onPress={logOut}</span>
+<span class="diff-add">+          onPress={askToLogOut}</span>
+<span class="diff-line">           style={({ pressed }) =&gt; [styles.button, pressed &amp;&amp; styles.pressed]}</span>
+<span class="diff-line">         &gt;</span>
+<span class="diff-line">           {submitting ? (</span>
+<span class="diff-hunk">@@ -77,12 +144,37 @@ function Profile() {</span>
+<span class="diff-line">               accessibilityLabel=&quot;Logging out&quot;</span>
+<span class="diff-line">             /&gt;</span>
+<span class="diff-line">           ) : (</span>
+<span class="diff-del">-            &lt;Text style={styles.buttonText}&gt;Log out&lt;/Text&gt;</span>
+<span class="diff-add">+            &lt;&gt;</span>
+<span class="diff-add">+              &lt;Ionicons</span>
+<span class="diff-add">+                name=&quot;log-out-outline&quot;</span>
+<span class="diff-add">+                size={theme.fontSize.body}</span>
+<span class="diff-add">+                color={theme.colors.danger}</span>
+<span class="diff-add">+                accessible={false}</span>
+<span class="diff-add">+              /&gt;</span>
+<span class="diff-add">+              &lt;Text style={styles.buttonText}&gt;Log out&lt;/Text&gt;</span>
+<span class="diff-add">+            &lt;/&gt;</span>
+<span class="diff-line">           )}</span>
+<span class="diff-line">         &lt;/Pressable&gt;</span>
+<span class="diff-line">       &lt;/ScrollView&gt;</span>
+<span class="diff-add">+      &lt;NotificationModal</span>
+<span class="diff-add">+        notification={</span>
+<span class="diff-add">+          confirming</span>
+<span class="diff-add">+            ? {</span>
+<span class="diff-add">+                title: &#x27;Log out?&#x27;,</span>
+<span class="diff-add">+                message:</span>
+<span class="diff-add">+                  &#x27;Your inspections and photos will stay saved on this phone.&#x27;,</span>
+<span class="diff-add">+                actions: [</span>
+<span class="diff-add">+                  { text: &#x27;Cancel&#x27;, variant: &#x27;secondary&#x27; },</span>
+<span class="diff-add">+                  { text: &#x27;Log out&#x27;, variant: &#x27;danger&#x27; },</span>
+<span class="diff-add">+                ],</span>
+<span class="diff-add">+              }</span>
+<span class="diff-add">+            : null</span>
+<span class="diff-add">+        }</span>
+<span class="diff-add">+        onAction={finishConfirmation}</span>
+<span class="diff-add">+        onDismiss={() =&gt; finishConfirmation()}</span>
+<span class="diff-add">+      /&gt;</span>
+<span class="diff-line">     &lt;/SafeAreaView&gt;</span>
+<span class="diff-line">   );</span>
+<span class="diff-del">-}</span>
+<span class="diff-add">+};</span>
+<span class="diff-line"> </span>
+<span class="diff-line"> export default Profile;</span></code></pre></details></article><article class="profile-change-card" id="profile-file-4" data-profile-path="src/modules/Profile/style.ts"><p class="mini-path">04 · src/modules/Profile/style.ts</p><h3>src/modules/Profile/style.ts</h3><p>Defines the 16dp screen/card spacing, round56 avatar, wrapping identity details, APP info rows/divider and outlined red48dp logout action, entirely from existing theme tokens.</p><details><summary>Read the full current file</summary><pre><code>import { StyleSheet } from &#x27;react-native&#x27;;
+import { theme } from &#x27;../../theme/theme&#x27;;
+
+export default StyleSheet.create({
+  screen: { flex: 1, backgroundColor: theme.colors.background },
+  content: { padding: theme.spacing.lg, gap: theme.spacing.lg },
+  heading: {
+    color: theme.colors.text,
+    fontSize: theme.fontSize.title,
+    fontWeight: &#x27;700&#x27;,
+  },
+  card: {
+    padding: theme.spacing.lg,
+    gap: theme.spacing.sm,
+    borderWidth: 1,
+    borderColor: theme.colors.border,
+    borderRadius: theme.radius.card,
+    backgroundColor: theme.colors.card,
+  },
+  identity: {
+    flexDirection: &#x27;row&#x27;,
+    alignItems: &#x27;center&#x27;,
+    gap: theme.spacing.lg,
+  },
+  avatar: {
+    width: theme.size.brand,
+    height: theme.size.brand,
+    borderRadius: theme.radius.round,
+    backgroundColor: theme.colors.accentSurface,
+    alignItems: &#x27;center&#x27;,
+    justifyContent: &#x27;center&#x27;,
+    overflow: &#x27;hidden&#x27;,
+  },
+  avatarImage: { width: &#x27;100%&#x27;, height: &#x27;100%&#x27; },
+  initials: {
+    color: theme.colors.primary,
+    fontSize: theme.fontSize.body,
+    fontWeight: &#x27;700&#x27;,
+  },
+  details: { flex: 1, gap: theme.spacing.xs },
+  appSection: { gap: theme.spacing.sm },
+  sectionLabel: {
+    color: theme.colors.mutedText,
+    fontSize: theme.fontSize.small,
+    fontWeight: &#x27;700&#x27;,
+    letterSpacing: 1,
+  },
+  appCard: { padding: 0, gap: 0, overflow: &#x27;hidden&#x27; },
+  infoRow: {
+    flexDirection: &#x27;row&#x27;,
+    alignItems: &#x27;center&#x27;,
+    gap: theme.spacing.lg,
+    minHeight: theme.size.touchTarget,
+    padding: theme.spacing.md,
+  },
+  divider: { borderBottomWidth: 1, borderBottomColor: theme.colors.border },
+  infoLabel: { color: theme.colors.text, fontSize: theme.fontSize.small },
+  infoValue: {
+    flex: 1,
+    textAlign: &#x27;right&#x27;,
+    color: theme.colors.mutedText,
+    fontSize: theme.fontSize.small,
+  },
+  name: {
+    color: theme.colors.text,
+    fontSize: theme.fontSize.body,
+    fontWeight: &#x27;600&#x27;,
+  },
+  email: { color: theme.colors.mutedText, fontSize: theme.fontSize.small },
+  error: { color: theme.colors.danger, fontSize: theme.fontSize.body },
+  button: {
+    flexDirection: &#x27;row&#x27;,
+    gap: theme.spacing.sm,
+    minHeight: theme.size.touchTarget,
+    alignItems: &#x27;center&#x27;,
+    justifyContent: &#x27;center&#x27;,
+    padding: theme.spacing.md,
+    borderWidth: 1,
+    borderColor: theme.colors.danger,
+    borderRadius: theme.radius.input,
+    backgroundColor: theme.colors.card,
+  },
+  buttonText: {
+    color: theme.colors.danger,
+    fontSize: theme.fontSize.body,
+    fontWeight: &#x27;600&#x27;,
+  },
+  pressed: { opacity: 0.7 },
+});</code></pre></details><details><summary>Inspect actual main f53fc1e → working code changes</summary><pre><code><span class="diff-line">diff --git a/src/modules/Profile/style.ts b/src/modules/Profile/style.ts</span>
+<span class="diff-line">index e2e61ea..9f793df 100644</span>
+<span class="diff-line">--- a/src/modules/Profile/style.ts</span>
+<span class="diff-line">+++ b/src/modules/Profile/style.ts</span>
+<span class="diff-hunk">@@ -17,6 +17,50 @@ export default StyleSheet.create({</span>
+<span class="diff-line">     borderRadius: theme.radius.card,</span>
+<span class="diff-line">     backgroundColor: theme.colors.card,</span>
+<span class="diff-line">   },</span>
+<span class="diff-add">+  identity: {</span>
+<span class="diff-add">+    flexDirection: &#x27;row&#x27;,</span>
+<span class="diff-add">+    alignItems: &#x27;center&#x27;,</span>
+<span class="diff-add">+    gap: theme.spacing.lg,</span>
+<span class="diff-add">+  },</span>
+<span class="diff-add">+  avatar: {</span>
+<span class="diff-add">+    width: theme.size.brand,</span>
+<span class="diff-add">+    height: theme.size.brand,</span>
+<span class="diff-add">+    borderRadius: theme.radius.round,</span>
+<span class="diff-add">+    backgroundColor: theme.colors.accentSurface,</span>
+<span class="diff-add">+    alignItems: &#x27;center&#x27;,</span>
+<span class="diff-add">+    justifyContent: &#x27;center&#x27;,</span>
+<span class="diff-add">+    overflow: &#x27;hidden&#x27;,</span>
+<span class="diff-add">+  },</span>
+<span class="diff-add">+  avatarImage: { width: &#x27;100%&#x27;, height: &#x27;100%&#x27; },</span>
+<span class="diff-add">+  initials: {</span>
+<span class="diff-add">+    color: theme.colors.primary,</span>
+<span class="diff-add">+    fontSize: theme.fontSize.body,</span>
+<span class="diff-add">+    fontWeight: &#x27;700&#x27;,</span>
+<span class="diff-add">+  },</span>
+<span class="diff-add">+  details: { flex: 1, gap: theme.spacing.xs },</span>
+<span class="diff-add">+  appSection: { gap: theme.spacing.sm },</span>
+<span class="diff-add">+  sectionLabel: {</span>
+<span class="diff-add">+    color: theme.colors.mutedText,</span>
+<span class="diff-add">+    fontSize: theme.fontSize.small,</span>
+<span class="diff-add">+    fontWeight: &#x27;700&#x27;,</span>
+<span class="diff-add">+    letterSpacing: 1,</span>
+<span class="diff-add">+  },</span>
+<span class="diff-add">+  appCard: { padding: 0, gap: 0, overflow: &#x27;hidden&#x27; },</span>
+<span class="diff-add">+  infoRow: {</span>
+<span class="diff-add">+    flexDirection: &#x27;row&#x27;,</span>
+<span class="diff-add">+    alignItems: &#x27;center&#x27;,</span>
+<span class="diff-add">+    gap: theme.spacing.lg,</span>
+<span class="diff-add">+    minHeight: theme.size.touchTarget,</span>
+<span class="diff-add">+    padding: theme.spacing.md,</span>
+<span class="diff-add">+  },</span>
+<span class="diff-add">+  divider: { borderBottomWidth: 1, borderBottomColor: theme.colors.border },</span>
+<span class="diff-add">+  infoLabel: { color: theme.colors.text, fontSize: theme.fontSize.small },</span>
+<span class="diff-add">+  infoValue: {</span>
+<span class="diff-add">+    flex: 1,</span>
+<span class="diff-add">+    textAlign: &#x27;right&#x27;,</span>
+<span class="diff-add">+    color: theme.colors.mutedText,</span>
+<span class="diff-add">+    fontSize: theme.fontSize.small,</span>
+<span class="diff-add">+  },</span>
+<span class="diff-line">   name: {</span>
+<span class="diff-line">     color: theme.colors.text,</span>
+<span class="diff-line">     fontSize: theme.fontSize.body,</span>
+<span class="diff-hunk">@@ -25,6 +69,8 @@ export default StyleSheet.create({</span>
+<span class="diff-line">   email: { color: theme.colors.mutedText, fontSize: theme.fontSize.small },</span>
+<span class="diff-line">   error: { color: theme.colors.danger, fontSize: theme.fontSize.body },</span>
+<span class="diff-line">   button: {</span>
+<span class="diff-add">+    flexDirection: &#x27;row&#x27;,</span>
+<span class="diff-add">+    gap: theme.spacing.sm,</span>
+<span class="diff-line">     minHeight: theme.size.touchTarget,</span>
+<span class="diff-line">     alignItems: &#x27;center&#x27;,</span>
+<span class="diff-line">     justifyContent: &#x27;center&#x27;,</span></code></pre></details></article>
+<p class="source-note">Current task plan/research: <a href="plans/profile/plan.md">plan</a>, <a href="plans/profile/research.md">source evidence</a>, <a href="plans/profile/risks-and-suggestions.md">failure/edge cases</a>. The source blocks are snapshots of the current task; older lessons retain their own comparison bases and test status.</p>
+</section>
+<section class="panel" id="reviewer-improvements"><div class="eyebrow">Earlier reviewer improvements ·21 December2026 · f98e2ce, merged PR4</div><h2>Validate the action. Save first. Confirm clearly.</h2><p>The existing app already has DummyJSON login/splash, Keychain token/common MMKV profile, a shared inspection array with owner-filtered reads, Home FlatList/focus refresh, grouped inspection FlashList, four form modes and private photo copies. The last verified source was f0c56c7:115 tests and14 phone groups. The changes below are newly implemented and have prepared tests; their Jest/type/lint/native checks are NOT RUN.</p><p>The user confirmed two decisions: <strong>partial drafts remain allowed</strong>, and <strong>custom modals replace both native dialogs and save-success toasts</strong>. These supersede earlier Submit-only validation and empty-draft/edit-save descriptions in the historical sections below.</p><div class="storage-table-wrap"><table class="storage-table"><thead><tr><th>Action</th><th>Required content now</th><th>If valid</th></tr></thead><tbody><tr><td>Save as draft</td><td>Any nonblank Site OR Yes/No OR a photo. Completely empty/whitespace form is blocked.</td><td>Save Draft → modal → OK/Android Back → list/original destination</td></tr><tr><td>Submit</td><td>Nonblank Site AND Yes/No AND at least one photo</td><td>Save Submitted → modal → acknowledgement → list</td></tr><tr><td>Save changes</td><td>The same three required answers</td><td>Update same Submitted ID/history → modal → acknowledgement → preview</td></tr><tr><td>Preview</td><td>Read only; no write/validation</td><td>Edit opens the same screen in edit mode</td></tr></tbody></table></div><p>No means <code>false</code> and is a valid answer. Only <code>null</code> means not chosen. The screen shows validation problems; the storage handler checks the same rules again before writing. Invalid actions cannot change the stored record, its timestamps or its saved photo files.</p><div class="mode-grid"><div class="mode-cell"><strong>SafeArea edges</strong><p>Tab screens use top/left/right because the bottom tab bar already handles the bottom inset. The form has no bottom tab, so it protects every edge. System insets and the app’s16dp content spacing are different.</p></div><div class="mode-cell"><strong>usePreventRemove</strong><p>It intercepts navigation that would remove a dirty or busy editable form. Our modal decides whether to keep editing, discard or save; approved exits replay the original action. It does not autosave or prevent an OS process kill.</p></div><div class="mode-cell"><strong>Toast → custom modal</strong><p>The old ToastAndroid.show message was brief, nonblocking save feedback. Now a themed modal keeps the result visible. MMKV saves before the modal; navigation waits for one acknowledgement.</p></div></div>
 <h3>Try the validation rules</h3><p class="limit">Illustrative browser playground only. No React Native, MMKV, API, phone data or files are accessed. It models the plain validation rules and acknowledgement order; it is not an executed app test.</p>
 <div class="review-lab"><label>Action<select id="review-action"><option value="draft">Save as draft</option><option value="submit">Submit</option><option value="edit">Save changes</option></select></label><label>Site<input id="review-site" type="text" placeholder="For example Block A, Level 2"></label><label>Safety<select id="review-safe"><option value="null">Not answered</option><option value="true">Yes</option><option value="false">No</option></select></label><div class="flow-controls"><button type="button" id="review-photo-add">Add example photo</button><button type="button" id="review-photo-remove">Remove example photo</button><span id="review-photo-count">0 photos</span></div><div class="flow-controls"><button type="button" id="review-check">Check rules</button><button type="button" id="review-preview" disabled>Preview save feedback</button></div><p id="review-result" role="status">Choose answers, then check the rules.</p><ul id="review-problems"></ul></div>
 <dialog id="review-dialog"><h3 id="review-dialog-title"></h3><p>Example inspection saved. The app completes navigation after acknowledgement.</p><button type="button" id="review-dialog-ok">OK</button></dialog>
@@ -7572,4 +8666,72 @@ export const isConnectionError = (error: unknown): boolean =&gt;
   el('review-dialog').addEventListener('cancel',event=>{event.preventDefault();acknowledge();});
   render();
 })();
-</script></body></html>
+</script><script id="profile-lesson-data" type="application/json">{"questions":[{"question":"Before confirming Log out, what may Profile delete?","options":["Only the token","Token and saved user","Nothing yet"],"correct":2,"explanation":"The first tap only asks. Cancel or Android Back makes no signOut call."},{"question":"Who makes Login appear after successful logout?","options":["Profile calls navigate(Login)","RootStack reacts to Context user=null","MMKV automatically navigates"],"correct":1,"explanation":"The root screen tree depends on auth state; storage changes alone do not render/navigation-switch React."},{"question":"The worker’s image request fails. What should stay visible?","options":["Their initials","A new camera picker","The previous worker’s photo"],"correct":0,"explanation":"failedImage remembers the failing URI; initials derive from the current authenticated names."},{"question":"Michael has no saved records. After Emily logs out, which list is valid?","options":["Emily’s retained list","An empty Michael view; Emily’s records remain stored","An empty full collection after clearAll"],"correct":1,"explanation":"Read/filter by current owner. Do not destroy the full array merely to empty a view."},{"question":"Submit and Save changes use what validation now?","options":["Only Submit requires all answers","Both require Site, explicit Yes/No and a photo","Save changes creates another ID"],"correct":1,"explanation":"The latest reviewer rule applies to both complete-save actions. Draft remains partial but not completely empty; false is valid No."}],"steps":[{"id":"identity","title":"1 · Read the logged-in identity","path":"src/modules/Profile/index.tsx","changed":true,"explanation":"Profile calls useAuth and reads the single current user. Name/email and avatar are derived display values; no new API request or second MMKV profile read is needed. Optional access keeps the final render safe while the authenticated tree leaves.","source":"const Profile = () => {\n  const { user, signOut } = useAuth();\n  const [submitting, setSubmitting] = useState(false);\n  const [confirming, setConfirming] = useState(false);\n  const [failedImage, setFailedImage] = useState\u003cstring | null>(null);\n  const [error, setError] = useState\u003cstring | null>(null);\n  const busy = useRef(false);\n  const confirmationOpen = useRef(false);\n  const mounted = useRef(false);\n  const name =\n    `${user?.firstName ?? ''} ${user?.lastName ?? ''}`.trim() || user?.username;\n  const image = user?.image.trim();\n  const initials =\n    `${user?.firstName.trim()[0] ?? ''}${\n      user?.lastName.trim()[0] ?? ''\n    }`.toUpperCase() ||\n    user?.username[0]?.toUpperCase() ||\n    '?';\n\n  useEffect(() => {\n    mounted.current = true;\n    return () => {"},{"id":"avatar","title":"2 · Render image or initials","path":"src/modules/Profile/index.tsx","changed":true,"explanation":"A nonblank image URL renders Image. onError remembers that URI in failedImage state and triggers initials. The comparison is per URI, so a different URL can try loading. No new persistent photo copy or avatar edit flow is added.","source":"            {image && image !== failedImage ? (\n              \u003cImage\n                source={{ uri: image }}\n                style={styles.avatarImage}\n                accessibilityLabel={`${name}'s profile photo`}\n                onError={() => setFailedImage(image)}\n              />\n            ) : (\n              \u003cText\n                style={styles.initials}\n                accessibilityLabel={`Initials for ${name}`}\n              >\n                {initials}\n              \u003c/Text>\n            )}\n          \u003c/View>"},{"id":"ask","title":"3 · Ask before clearing anything","path":"src/modules/Profile/index.tsx","changed":true,"explanation":"The first tap only opens NotificationModal. confirming state changes the UI while confirmationOpen synchronously blocks duplicate opens. Cancel and Android Back stop here and do not call signOut.","source":"const askToLogOut = () => {\r\n    if (busy.current || confirmationOpen.current || !mounted.current) {\r\n      return;\r\n    }\r\n    confirmationOpen.current = true;\r\n    setConfirming(true);\r\n    setError(null);\r\n  };"},{"id":"consume","title":"4 · Consume the response once","path":"src/modules/Profile/index.tsx","changed":true,"explanation":"finishConfirmation checks the active lifecycle/question, clears its ref before setting state, and calls logOut only for action index1. Cancel/index0 and onDismiss make no session change. Stale callbacks after consumption or unmount are ignored.","source":"const finishConfirmation = (index?: number) => {\r\n    if (!confirmationOpen.current || !mounted.current) {\r\n      return;\r\n    }\r\n    confirmationOpen.current = false;\r\n    setConfirming(false);\r\n    if (index === 1) {\r\n      return logOut();\r\n    }\r\n  };"},{"id":"logout","title":"5 · Await and show failure honestly","path":"src/modules/Profile/index.tsx","changed":true,"explanation":"busy is the immediate lock; submitting is visible spinner/disabled state. await signOut belongs inside try/catch/finally. A friendly error keeps Profile usable for a new confirmed retry. mounted prevents late state updates after the auth tree unmounts.","source":"const logOut = async () => {\r\n    if (busy.current || !mounted.current) {\r\n      return;\r\n    }\r\n    busy.current = true;\r\n    setSubmitting(true);\r\n    setError(null);\r\n    try {\r\n      await signOut();\r\n    } catch {\r\n      if (mounted.current) {\r\n        setError(\"Couldn't log out. Please try again.\");\r\n      }\r\n    } finally {\r\n      busy.current = false;\r\n      if (mounted.current) {\r\n        setSubmitting(false);\r\n      }\r\n    }\r\n  };"},{"id":"token","title":"6 · Remove the secure credential","path":"src/handler/Token/index.ts","changed":false,"explanation":"Existing signOut first awaits clearToken. The handler resets only the app Keychain service; it checks a false result rather than falsely claiming success if a token remains. It does not touch MMKV inspections or photo files.","source":"export async function clearToken(): Promise\u003cvoid> {\n  const cleared = await Keychain.resetGenericPassword(options);\n  if (!cleared && (await getToken())) {\n    throw new Error('Could not clear the login token.');\n  }\n}"},{"id":"profile","title":"7 · Remove the current profile","path":"src/handler/Storage/index.ts","changed":false,"explanation":"clearUser removes only STORAGE_KEY_USER, whose common value is loggedInUser. It never calls clearAll. The shared inspections JSON and app-private files are retained. MMKV removal is synchronous, whereas the earlier Keychain call was awaited.","source":"export function clearUser(): void {\n  storage.remove(StaticVariables.STORAGE_KEY_USER);\n}\n\n  async function signOut() {\n    if (busy.current) {\n      throw new Error('A session operation is already running.');\n    }\n    busy.current = true;\n    try {\n      await clearToken();\n      clearUser();\n      if (mounted.current) {\n        setUser(null);\n        setRestoreError(null);\n      }\n    } finally {\n      busy.current = false;\n    }\n  }"},{"id":"root","title":"8 · Let Context choose Login","path":"src/services/Navigation/RootStack.tsx","changed":false,"explanation":"After both session clears succeed, signOut publishes user=null. RootStack renders Login instead of MainTabs. No Profile navigation call is needed and the old authenticated route tree is removed. Restoration still uses the logo/spinner while checking saved credentials.","source":"  async function signOut() {\n    if (busy.current) {\n      throw new Error('A session operation is already running.');\n    }\n    busy.current = true;\n    try {\n      await clearToken();\n      clearUser();\n      if (mounted.current) {\n        setUser(null);\n        setRestoreError(null);\n      }\n    } finally {\n      busy.current = false;\n    }\n  }\n\n  return (\n      \u003cView style={styles.loading} accessibilityLabel=\"Restoring your session\">\n        \u003cBrand />\n        \u003cText style={styles.title}>SiteCheck\u003c/Text>\n        \u003cActivityIndicator\n          size=\"large\"\n          color={theme.colors.primary}\n          accessibilityLabel=\"Checking saved login\"\n        />\n      \u003c/View>\n    );\n  }\n  return (\n    \u003cStack.Navigator screenOptions={{ headerShown: false }}>\n      {user ? (\n        \u003cStack.Screen\n          name={StaticVariables.PAGE_MAIN_TABS}\n          component={TabStack}\n        />\n      ) : (\n        \u003cStack.Screen name={ROUTES.LOGIN} component={Login} />\n      )}\n    \u003c/Stack.Navigator>\n  );\n}"},{"id":"owner","title":"9 · Start the next owner’s view","path":"src/services/Navigation/TabStack.tsx","changed":false,"explanation":"The tab tree mounts InspectionsProvider keyed by user ID. Its reads select only the current owner from the retained full collection. A new Michael fixture sees no Emily record; Emily’s later session finds the same draft/photo paths. Keying resets in-memory owner state, not persistent data.","source":"function TabStack() {\n  const { user } = useAuth();\n  return (\n    \u003cInspectionsProvider key={user?.id}>\n\nexport const readInspections = (userId: number): Inspection[] => {\n  if (!Number.isSafeInteger(userId) || userId \u003c= 0) {\n    throw new Error('Invalid inspection owner.');\n  }\n  return readSavedInspections().filter(item => item.userId === userId);\n};"}],"sourceHashes":{"src/handler/Inspection/index.ts":"666a31e43df448778810cf315dc17e88f6e790a67fc05fb1ea098917bbbf45d9","src/handler/Storage/index.ts":"221a9cef4d980e46d4154b313ad98a12dc41c66d5006cdaeeaa8aeaa42cb1160","src/handler/Token/index.ts":"0fae6e61716057ddd65ebfb2234a30bf3e3a6818b41d879921f4670995b16b89","src/modules/Login/index.tsx":"da93a9a211154d27de59ddfaeaf7d25a521f157bb47ad3a31efe0eddc7c2fe50","src/modules/Login/style.ts":"30a60c919fa6a0d806ef4317d5e5aa21715651a709ba323e0eda783d73fac06a","src/modules/Profile/index.tsx":"bf9aba6fe404214f6dd0aca9486eb95bf98a6a8060ade73912b59b096a6fc4ad","src/modules/Profile/style.ts":"d551b3c6959acc462fdfc8d70787cb3f63186a3bf4f3d5b3659d7959736e6b7e","src/services/Context/AuthContext.tsx":"7089bfbc6962ab4d7aa5d1ddc877978a5423fed7c7d93d027d8097b5606a4a01","src/services/Navigation/RootStack.tsx":"91afc0d4759776b88b3b455f60404cec08d43cc3ed097f4b19be6cadc67a205b","src/services/Navigation/TabStack.tsx":"2994b18b029862ede9d6b7db4cd17f219dec1887c4c064303efce2027a269f01"}}</script>
+<script>
+(() => {
+  const data=JSON.parse(document.getElementById('profile-lesson-data').textContent);
+  const $=id=>document.getElementById(id);
+  const html=value=>String(value).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  function selectStep(id){
+    const step=data.steps.find(item=>item.id===id);
+    document.querySelectorAll('[data-profile-step]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.profileStep===id)));
+    $('profile-step-explanation').innerHTML='<h4>'+html(step.title)+'</h4><p>'+html(step.explanation)+'</p><p class="source-note"><a href="../'+html(step.path)+'">'+html(step.path)+'</a> · '+(step.changed?'changed in this task':'unchanged supporting owner')+'</p><pre><code>'+html(step.source)+'</code></pre>';
+  }
+  document.querySelectorAll('[data-profile-step]').forEach(b=>b.onclick=()=>selectStep(b.dataset.profileStep));
+  document.querySelectorAll('[data-profile-question]').forEach(card=>{
+    const question=data.questions[Number(card.dataset.profileQuestion)];
+    card.querySelectorAll('button').forEach((button,index)=>button.onclick=()=>{
+      card.querySelectorAll('button').forEach(other=>other.setAttribute('aria-pressed',String(other===button)));
+      card.querySelector('[role=status]').textContent=(index===question.correct?'Correct. ':'Think through the owner. ')+question.explanation;
+    });
+  });
+  const people={
+    1:{id:1,firstName:'Emily',lastName:'Johnson',username:'emilys',email:'emily@example.invalid',image:'demo://emily-avatar'},
+    2:{id:2,firstName:'Michael',lastName:'Williams',username:'michaelw',email:'michael@example.invalid',image:'demo://michael-avatar'},
+  };
+  const fixture=()=>[{id:'emily-site-1',userId:1,site:'Emily’s saved site',safe:false,photos:['/app/inspection-photos/1/site.jpg'],status:'draft'}];
+  let user,profile,token,inspections,phase='idle',questionOpen=false,error='',status='',failure='none';
+  const dialog=$('profile-demo-dialog');
+  function render(){
+    const loggedIn=!!user,pending=phase!=='idle';
+    $('profile-demo-heading').textContent=loggedIn?'Profile':'Login';
+    $('profile-demo-identity').hidden=!loggedIn;$('profile-demo-app').hidden=!loggedIn;$('profile-demo-logout').hidden=!loggedIn;$('profile-demo-login').hidden=loggedIn;
+    $('profile-demo-logout').disabled=pending;$('profile-demo-logout').textContent=pending?'Logging out…':'↪ Log out';
+    $('profile-demo-image').disabled=!loggedIn||pending;$('profile-demo-failure').disabled=pending;$('profile-demo-next').hidden=!pending;
+    $('profile-demo-next').textContent=phase==='token'?'Finish Keychain step':'Run profile clear + publish auth state';
+    if(user){
+      const name=user.firstName+' '+user.lastName;$('profile-demo-name').textContent=name;$('profile-demo-email').textContent=user.email;
+      const avatar=$('profile-demo-avatar');
+      if($('profile-demo-image').value==='load'){
+        avatar.innerHTML='<svg viewBox="0 0 56 56" role="img" aria-label="'+html(name)+' profile-photo illustration"><circle cx="28" cy="28" r="28" fill="#dbeafe"/><circle cx="28" cy="21" r="10" fill="#1f4fd6"/><path d="M10 55c0-15 8-22 18-22s18 7 18 22" fill="#1f4fd6"/></svg>';
+      }else{avatar.textContent=user.firstName[0]+user.lastName[0];}
+    }
+    $('profile-demo-error').textContent=error;$('profile-demo-status').textContent=status;
+    $('profile-demo-session').textContent=JSON.stringify({contextUser:user?{id:user.id,username:user.username}:null,rootScreen:loggedIn?'MainTabs → ProfileTab':'Login',keychainToken:token?'present (redacted teaching flag)':'absent',loggedInUser:profile,displayedInspections:user?inspections.filter(r=>r.userId===user.id):[]},null,2);
+    $('profile-demo-saved').textContent=JSON.stringify({MMKV_inspections:inspections,managedPhotoFiles:['/app/inspection-photos/1/site.jpg'],deletedInspectionRecords:0,deletedPhotoFiles:0},null,2);
+  }
+  function reset(){
+    if(dialog.open)dialog.close();questionOpen=false;user={...people[1]};profile={...user};token=true;inspections=fixture();phase='idle';error='';failure='none';status='Emily is logged in. Her draft and managed photo are already saved.';$('profile-demo-image').value='load';$('profile-demo-failure').value='none';$('profile-demo-next-user').value='2';render();selectStep('identity');
+  }
+  function cancel(){if(!questionOpen)return;questionOpen=false;dialog.close();status='Canceled. No signOut call: token, profile and Context are unchanged.';render();selectStep('ask');}
+  $('profile-demo-logout').onclick=()=>{if(!user||phase!=='idle'||questionOpen)return;questionOpen=true;error='';dialog.showModal();selectStep('ask');};
+  $('profile-demo-cancel').onclick=cancel;dialog.addEventListener('cancel',event=>{event.preventDefault();cancel();});
+  $('profile-demo-confirm').onclick=()=>{if(!questionOpen||phase!=='idle'||!user)return;questionOpen=false;dialog.close();phase='token';failure=$('profile-demo-failure').value;status='Confirmed once. Profile closes the dialog and locks repeated actions; signOut awaits Keychain.';error='';render();selectStep('token');};
+  $('profile-demo-next').onclick=()=>{
+    if(phase==='token'){
+      if(failure==='token'){phase='idle';error="Couldn't log out. Please try again.";status='Keychain failed: token/profile/Context stay; a new confirmed retry is possible.';$('profile-demo-failure').value='none';render();selectStep('logout');return;}
+      token=false;phase='profile';status='Token cleared. Next, clear the common MMKV profile; Context has not been set to null yet.';render();selectStep('profile');return;
+    }
+    if(phase==='profile'){
+      phase='idle';$('profile-demo-failure').value='none';
+      if(failure==='profile'){error="Couldn't log out. Please try again.";status='Profile removal failed. The token is gone, but saved profile and Context remain. No successful logout is reported; confirm again to retry.';render();selectStep('logout');return;}
+      profile=null;user=null;error='';status='Session cleanup succeeded. Context user=null makes RootStack show Login; inspections/photo files stay.';render();selectStep('root');
+    }
+  };
+  $('profile-demo-signin').onclick=()=>{if(user||phase!=='idle')return;user={...people[$('profile-demo-next-user').value]};profile={...user};token=true;error='';const rows=inspections.filter(r=>r.userId===user.id);status=user.firstName+' is now logged in. A fresh owner-scoped provider displays '+rows.length+' inspection(s); all stored records remain.';render();selectStep('owner');};
+  $('profile-demo-image').onchange=()=>{render();selectStep('avatar');};$('profile-demo-reset').onclick=reset;
+  reset();
+})();
+
+</script>
+</body></html>

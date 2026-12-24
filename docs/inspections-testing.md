@@ -1,5 +1,25 @@
 # Inspection workflow testing — reviewer improvements prepared
 
+Execution continuation:153/153 Jest tests in15 suites, TypeScript, zero-warning ESLint, formatting/whitespace and10 physical-phone groups passed. Nine learning-guide browser groups passed separately. See [profile-review-results.md](profile-review-results.md). Earlier NOT RUN statements below describe preparation. User now authorizes commit with Codex co-author, push and PR against main; no merge.
+
+## Current Profile/Login task —PASS
+
+| Suite | Current coverage prepared | Status |
+| --- | --- | --- |
+| Profile.test.tsx (new) | Real shared modal, actual Context identity/version/provider, avatar URL/missing/error/change/initials, safe edges/48dp, first tap asks, Cancel/Android Back/stale callbacks, confirmation once, pending/error/retry/unmount | PASS |
+| Login.test.tsx | Username placeholder/no practice footer; preserve staged invalid-credential password clearing; network/session errors retain existing behavior | PASS |
+| App.test.tsx | Existing auth-tree test now acknowledges logout; first-user UI-created draft/photo, Cancel keeps token/profile, confirm removes only session, second-user Home/list empty, original owner returns with same record/photo paths; no clearAll/unlink | PASS |
+| AuthContext.test.tsx | Existing secure/session retention plus profile-remove failure after token clear, no false Context signout, retry and unchanged complete inspection JSON | PASS |
+
+Executed with the recorded Windows Node toolchain and physical phone; see profile-review-results.md for exact steps, native limits and cleanup. No native dependency/config change is introduced by this task. No uninstall or storage reset is needed.
+
+1. Compare normal Profile with mockup06: real identity, circular image or initials on missing/offline failure, APP/version/provider, red outline action, visible tabs, 48dp and large-font/long email layout.
+2. Open Log out; Cancel and Android Back both retain session and records. Confirm once: spinner/disabled repeats, then Login; restart stays logged out. Native failure/partial cleanup paths remain controlled-fixture coverage unless a safe authorized harness is available.
+3. Login as emilys, create a draft with photo, logout; login as michaelw and inspect Home/list. If Michael already owns records, expect only Michael’s records rather than forcing an empty fixture. Re-login Emily and verify the exact draft/photo. Preserve pre-existing data/settings; do not clear a user collection merely to make the task’s empty-list example true.
+4. Login displays Username placeholder with no DummyJSON/sample credentials footer. Wrong credentials clear the password per the user’s staged behavior; network/session-save errors retain recovery, masking and loading behavior.
+
+The learning-guide browser simulations use fictional data only and are not Android/MMKV/Keychain test evidence. Earlier executed results below belong to their recorded revisions.
+
 ## Current reviewer improvements —create/sync-only, NOT RUN
 
 User requested completed dev/source review, prepared tests and artifact updates. Do not reuse the previous115/14 pass for this revision. No Jest, TypeScript, ESLint, native build, emulator/ADB/phone or live API execution was requested/performed. Formatting and source/whitespace review are separate.

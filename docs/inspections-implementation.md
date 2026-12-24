@@ -1,5 +1,22 @@
 # Inspection list and checklist workflow
 
+Execution continuation:153/153 Jest tests in15 suites, TypeScript, zero-warning ESLint, formatting/whitespace and10 physical-phone groups passed. Nine learning-guide browser groups passed separately. See [profile-review-results.md](profile-review-results.md). Earlier NOT RUN statements below describe preparation. User now authorizes commit with Codex co-author, push and PR against main; no merge.
+
+## Current Profile and Login follow-up —verified
+
+Base main f53fc1e; branch feature/profile. Latest Profile requirements were compared with docs/mockups/06-profile.png and existing Context/session/storage source. The existing logout owner already deletes only token/profile and switches the conditional tree; reuse it without new storage/navigation logic.
+
+| Changed runtime file | Change / purpose |
+| --- | --- |
+| src/modules/Login/index.tsx | Username placeholder, remove practice-user footer, arrows in touched component/submit; preserve the user’s staged HTTP400 password clear |
+| src/modules/Login/style.ts | Remove footer-only practice style after its JSX removal |
+| src/modules/Profile/index.tsx | Context name/email, remote image with per-URI failure fallback to initials, real package version/provider, shared custom confirmation, synchronous confirmation consumption and existing async logout lifecycle |
+| src/modules/Profile/style.ts | Themed circular identity row, wrapping details, APP/version/provider card/divider, outlined logout icon/action |
+
+No AuthContext/Keychain/Storage/inspection/photo/provider/navigation runtime edits. The flow stays clearToken -> clearUser -> setUser(null) -> RootStack Login; another user’s mounted inspections owner is fresh and reads only its ID. Cancel/Back does not call signOut. Confirm closes the dialog before native work, locks duplicate callbacks and reports failure for a new confirmed retry. Managed photo/inspection records survive. App info uses existing metadata0.0.1 rather than mockup1.0.0; no package version/config change.
+
+Current full regression passed153 tests/15 suites, types/lint/format,10 phone groups and9 separate guide-browser groups. No native build was performed; see profile-review-results.md for evidence and coverage limits. The updated learning guide explains the changed non-test files in order, with exact source/diff and interactive Context/session/owner flow. Existing staged .gitignore is untouched. Plan/research/risks: plans/profile. User authorized co-authored commit/push and PR against main after the passing checks.
+
 ## Current reviewer improvements —21 December, verification deferred
 
 Current branch feature/inspection-workflow, source based on f0c56c7. User asked plan/dev/review/test creation/artifact and confirmed partial drafts plus replacing both native dialogs/toasts. Current source has these changes; automated/static/native execution is NOT RUN and the earlier pass below is historical.

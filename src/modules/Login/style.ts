@@ -78,14 +78,6 @@ export default StyleSheet.create({
     fontSize: theme.fontSize.body,
     fontWeight: '600',
   },
-  practice: {
-    marginTop: 'auto',
-    paddingTop: theme.spacing.large,
-    paddingBottom: theme.spacing.section,
-    textAlign: 'center',
-    color: theme.colors.mutedText,
-    fontSize: theme.fontSize.small,
-  },
   disabled: { opacity: 0.5 },
   pressed: { opacity: 0.7 },
 });

@@ -184,3 +184,29 @@ test('restoring each saved session filters the same retained inspection array by
     saved,
   );
 });
+
+test('profile removal failure does not publish logout; retry clears only the session and keeps inspections', async () => {
+  await mount();
+  const saved = JSON.stringify([draft, { ...submitted, userId: otherUser.id }]);
+  storage.set(StaticVariables.STORAGE_KEY_INSPECTIONS, saved);
+  await ReactTestRenderer.act(async () => auth.signIn(user, 'token'));
+  jest.mocked(storage.remove).mockImplementationOnce(() => {
+    throw new Error('profile remove');
+  });
+  await ReactTestRenderer.act(async () => {
+    await expect(auth.signOut()).rejects.toThrow('profile remove');
+  });
+  expect(auth.user).toEqual(user);
+  expect(getSavedUser()).toEqual(user);
+  await expect(getToken()).resolves.toBeNull();
+  expect(storage.getString(StaticVariables.STORAGE_KEY_INSPECTIONS)).toBe(
+    saved,
+  );
+  await ReactTestRenderer.act(async () => auth.signOut());
+  expect(auth.user).toBeNull();
+  expect(getSavedUser()).toBeNull();
+  expect(storage.getString(StaticVariables.STORAGE_KEY_INSPECTIONS)).toBe(
+    saved,
+  );
+  expect(storage.clearAll).not.toHaveBeenCalled();
+});

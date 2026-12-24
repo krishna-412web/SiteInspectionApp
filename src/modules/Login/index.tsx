@@ -21,7 +21,7 @@ import { useAuth } from '../../services/Context/AuthContext';
 import { theme } from '../../theme/theme';
 import styles from './style';
 
-function Login() {
+const Login = () => {
   const { signIn, restoreError } = useAuth();
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
@@ -40,7 +40,7 @@ function Login() {
     };
   }, []);
 
-  async function submit() {
+  const submit = async () => {
     if (busy.current || !mounted.current) {
       return;
     }
@@ -81,6 +81,9 @@ function Login() {
             ? "Can't reach the server. Check your internet connection."
             : "Couldn't log in. Please try again.",
         );
+        if (isInvalidCredentialsError(cause)) {
+          setPassword('');
+        }
       }
     } finally {
       busy.current = false;
@@ -88,7 +91,7 @@ function Login() {
         setSubmitting(false);
       }
     }
-  }
+  };
 
   return (
     <SafeAreaView style={styles.screen}>
@@ -139,7 +142,7 @@ function Login() {
                 autoCapitalize="none"
                 autoCorrect={false}
                 autoComplete="username"
-                placeholder="emilys"
+                placeholder="Username"
                 placeholderTextColor={theme.colors.mutedText}
                 editable={!submitting}
                 style={[styles.input, usernameError && styles.invalidInput]}
@@ -224,14 +227,10 @@ function Login() {
               )}
             </Pressable>
           </View>
-          <Text style={styles.practice}>
-            Practice users: dummyjson.com/users, for example emilys /
-            emilyspass.
-          </Text>
         </ScrollView>
       </KeyboardAvoidingView>
     </SafeAreaView>
   );
-}
+};
 
 export default Login;
