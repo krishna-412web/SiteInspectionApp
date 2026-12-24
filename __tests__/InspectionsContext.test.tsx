@@ -41,7 +41,7 @@ test('refresh sees actual saved changes and failed reads keep bytes available fo
   await mount();
   storage.set('inspections', '{broken');
   await ReactTestRenderer.act(async () => state.refresh());
-  expect(state.error).toBe("Couldn't read your inspections");
+  expect(state.error).toBe("Couldn't read your inspections. Try again.");
   expect(state.inspections).toEqual([]);
   expect(storage.getString('inspections')).toBe('{broken');
   storage.set('inspections', JSON.stringify([draft]));
@@ -77,7 +77,7 @@ test('per-user provider remount cannot expose the previous owner records', async
       </InspectionsProvider>,
     ),
   );
-  expect(state.inspections).toEqual([]);
+  expect(state.inspections).toEqual([other]);
   expect(() => state.getInspection(draft.id)).toThrow();
   await ReactTestRenderer.act(async () => state.refresh());
   expect(state.inspections).toEqual([other]);
@@ -86,6 +86,7 @@ test('per-user provider remount cannot expose the previous owner records', async
 
 test('logout can remove the protected subtree without reading an invalid owner during navigation teardown', async () => {
   await mount();
+  jest.mocked(storage.getString).mockClear();
   jest
     .mocked(useAuth)
     .mockReturnValue({ user: null } as ReturnType<typeof useAuth>);
@@ -105,9 +106,12 @@ test('a duplicate ID belonging to another owner never becomes the current workin
   storage.set('inspections', JSON.stringify([other, draft]));
   await mount();
   expect(state.getInspection(draft.id)).toEqual(draft);
-  let saved!: ReturnType<typeof state.saveInspection>;
+  let saved!: Awaited<ReturnType<typeof state.saveInspection>>;
   await ReactTestRenderer.act(async () => {
-    saved = state.saveInspection({ ...draft, site: 'Own changes' }, 'draft');
+    saved = await state.saveInspection(
+      { ...draft, site: 'Own changes' },
+      'draft',
+    );
   });
   expect(state.inspections).toEqual([saved]);
   expect(JSON.parse(storage.getString('inspections')!)).toEqual([other, saved]);

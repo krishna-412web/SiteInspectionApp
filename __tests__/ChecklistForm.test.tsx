@@ -1,21 +1,27 @@
 import React from 'react';
 import type { ComponentProps } from 'react';
-import { Linking, Modal, Text, TextInput } from 'react-native';
+import { Linking, Modal, Text } from 'react-native';
 import ReactTestRenderer from 'react-test-renderer';
 import { usePreventRemove } from '@react-navigation/native';
 import { launchImageLibrary } from 'react-native-image-picker';
 import { RESULTS } from 'react-native-permissions';
 import ChecklistForm from '../src/modules/ChecklistForm';
 import NotificationModal from '../src/components/NotificationModal';
+import StopwatchPicker from '../src/components/StopwatchPicker';
 import type { Notification } from '../src/components/NotificationModal';
 import { useAuth } from '../src/services/Context/AuthContext';
 import { useInspections } from '../src/services/Context/InspectionsContext';
-import { persistInspection, readInspections } from '../src/handler/Inspection';
+import { readInspections } from '../src/handler/Inspection';
+import * as InspectionHandler from '../src/handler/Inspection';
 import { askCameraPermission } from '../src/handler/Permission';
 import { deletePhoto, savePhotos } from '../src/handler/Photo';
 import { storage } from '../src/handler/Storage';
+import {
+  saveStopwatchSession,
+  readStopwatchSessions,
+} from '../src/handler/Stopwatch';
 import { ROUTES } from '../src/preference/StaticVariables';
-import { draft, submitted } from '../testUtils/inspections';
+import { draft, submitted, persistInspection } from '../testUtils/inspections';
 import { deferred, user } from '../testUtils/auth';
 import type { ChecklistFormParams } from '../src/services/Navigation/types';
 
@@ -152,7 +158,9 @@ const dialogAction = async (label: string) => {
 
 test('new starts empty and only Submit displays all three errors, which clear as each field is fixed', async () => {
   await mount();
-  expect(app!.root.findByType(TextInput).props.value).toBe('');
+  expect(
+    app!.root.findByProps({ accessibilityLabel: 'Site' }).props.value,
+  ).toBe('');
   expect(text()).not.toContain('Enter the site');
   await press('Submit');
   expect(text()).toContain('Enter the site');
@@ -160,7 +168,9 @@ test('new starts empty and only Submit displays all three errors, which clear as
   expect(text()).toContain('Add at least one photo');
   expect(saveInspection).not.toHaveBeenCalled();
   await ReactTestRenderer.act(async () =>
-    app!.root.findByType(TextInput).props.onChangeText('Block B'),
+    app!.root
+      .findByProps({ accessibilityLabel: 'Site' })
+      .props.onChangeText('Block B'),
   );
   await press('No');
   expect(text()).not.toContain('Enter the site');
@@ -188,7 +198,9 @@ test('Save as draft blocks empty/whitespace forms and allows a No-only partial d
   expect(readInspections(1)).toEqual([]);
   expect(text()).toContain('Add something before saving a draft');
   await ReactTestRenderer.act(async () =>
-    app!.root.findByType(TextInput).props.onChangeText('   '),
+    app!.root
+      .findByProps({ accessibilityLabel: 'Site' })
+      .props.onChangeText('   '),
   );
   expect(text()).toContain('Add something before saving a draft');
   await press('No');
@@ -212,7 +224,9 @@ test('existing draft opens exactly as saved and updates the same ID', async () =
   storage.set('inspections', JSON.stringify([draft]));
   await mount({ mode: 'draft', id: draft.id });
   expect(text()).toContain('Continue inspection');
-  expect(app!.root.findByType(TextInput).props.value).toBe(draft.site);
+  expect(
+    app!.root.findByProps({ accessibilityLabel: 'Site' }).props.value,
+  ).toBe(draft.site);
   await press('Save as draft');
   expect(readInspections(1)).toHaveLength(1);
   expect(readInspections(1)[0].id).toBe(draft.id);
@@ -221,7 +235,9 @@ test('existing draft opens exactly as saved and updates the same ID', async () =
 test('preview has immutable fields, no photo controls or remove buttons, and Edit only sets route params', async () => {
   storage.set('inspections', JSON.stringify([submitted]));
   await mount({ mode: 'preview', id: submitted.id });
-  expect(app!.root.findByType(TextInput).props.editable).toBe(false);
+  expect(
+    app!.root.findByProps({ accessibilityLabel: 'Site' }).props.editable,
+  ).toBe(false);
   expect(button('No').props.disabled).toBe(true);
   expect(button('Yes').props.disabled).toBe(true);
   expect(text()).not.toContain('Take photo');
@@ -245,7 +261,9 @@ test('Save changes rejects a blank site, preserves the saved submission, and ret
   storage.set('inspections', JSON.stringify([submitted]));
   await mount({ mode: 'edit', id: submitted.id });
   await ReactTestRenderer.act(async () =>
-    app!.root.findByType(TextInput).props.onChangeText(''),
+    app!.root
+      .findByProps({ accessibilityLabel: 'Site' })
+      .props.onChangeText(''),
   );
   await press('Save changes');
   expect(saveInspection).not.toHaveBeenCalled();
@@ -254,11 +272,15 @@ test('Save changes rejects a blank site, preserves the saved submission, and ret
   expect(text()).toContain('save changes');
   expect(navigation.setParams).not.toHaveBeenCalled();
   await ReactTestRenderer.act(async () =>
-    app!.root.findByType(TextInput).props.onChangeText('  '),
+    app!.root
+      .findByProps({ accessibilityLabel: 'Site' })
+      .props.onChangeText('  '),
   );
   expect(text()).toContain('Enter the site');
   await ReactTestRenderer.act(async () =>
-    app!.root.findByType(TextInput).props.onChangeText('Valid edit'),
+    app!.root
+      .findByProps({ accessibilityLabel: 'Site' })
+      .props.onChangeText('Valid edit'),
   );
   expect(text()).not.toContain('Enter the site');
   await press('Save changes');
@@ -342,7 +364,9 @@ test('unsaved new photos are deleted on discard without any inspection write', a
 test('Back offers Save as draft, Discard and Keep editing for a changed new form', async () => {
   await mount();
   await ReactTestRenderer.act(async () =>
-    app!.root.findByType(TextInput).props.onChangeText('Unfinished'),
+    app!.root
+      .findByProps({ accessibilityLabel: 'Site' })
+      .props.onChangeText('Unfinished'),
   );
   await back();
   expect(notification()?.title).toBe('Save this inspection?');
@@ -510,7 +534,9 @@ test('photo controls retain taps after site editing on Android with a focused in
   )[0];
   expect(photoScroll.props.keyboardShouldPersistTaps).toBe('handled');
   await ReactTestRenderer.act(async () =>
-    app!.root.findByType(TextInput).props.onChangeText('Edited site'),
+    app!.root
+      .findByProps({ accessibilityLabel: 'Site' })
+      .props.onChangeText('Edited site'),
   );
   await press('Remove photo 1');
   expect(notification()?.title).toBe('Remove this photo?');
@@ -526,7 +552,9 @@ test('editing a submission with another owner in the shared array preserves thei
   storage.set('inspections', JSON.stringify([other, submitted]));
   await mount({ mode: 'edit', id: submitted.id });
   await ReactTestRenderer.act(async () =>
-    app!.root.findByType(TextInput).props.onChangeText('Own edited site'),
+    app!.root
+      .findByProps({ accessibilityLabel: 'Site' })
+      .props.onChangeText('Own edited site'),
   );
   await press('Save changes');
   expect(JSON.parse(storage.getString('inspections')!)).toEqual([
@@ -574,7 +602,9 @@ test('an older incomplete submission shows all required edit errors and clears e
   await addGallery();
   expect(text()).not.toContain('Add at least one photo');
   await ReactTestRenderer.act(async () =>
-    app!.root.findByType(TextInput).props.onChangeText('Repaired'),
+    app!.root
+      .findByProps({ accessibilityLabel: 'Site' })
+      .props.onChangeText('Repaired'),
   );
   await press('Save changes');
   expect(notification()?.title).toBe('Changes saved');
@@ -584,7 +614,9 @@ test('clearing a draft then choosing Save as draft from Back cannot overwrite it
   storage.set('inspections', JSON.stringify([draft]));
   await mount({ mode: 'draft', id: draft.id });
   await ReactTestRenderer.act(async () =>
-    app!.root.findByType(TextInput).props.onChangeText('   '),
+    app!.root
+      .findByProps({ accessibilityLabel: 'Site' })
+      .props.onChangeText('   '),
   );
   await back();
   await dialogAction('Save as draft');
@@ -703,4 +735,432 @@ test('a stale success action after unmount cannot navigate or undo the committed
   await ReactTestRenderer.act(async () => action());
   expect(navigation.popTo).not.toHaveBeenCalled();
   expect(readInspections(1)).toHaveLength(1);
+});
+
+test.each(['success', 'failure'] as const)(
+  'a pending save owns imported files across unmount: %s',
+  async outcome => {
+    await mount();
+    jest
+      .mocked(launchImageLibrary)
+      .mockResolvedValueOnce({ assets: [{ uri: 'content://one' }] });
+    await press('From gallery');
+    const gate = deferred<typeof draft>();
+    saveInspection.mockReturnValueOnce(gate.promise);
+    let pending!: Promise<void>;
+    await ReactTestRenderer.act(async () => {
+      pending = button('Save as draft').props.onPress();
+    });
+    expect(saveInspection).toHaveBeenCalledTimes(1);
+    await ReactTestRenderer.act(async () => {
+      app!.unmount();
+      app = undefined;
+    });
+    expect(deletePhoto).not.toHaveBeenCalledWith(newPath, 1);
+    await ReactTestRenderer.act(async () => {
+      if (outcome === 'success') {
+        gate.resolve({ ...draft, photos: [newPath] });
+      } else {
+        gate.reject(new Error('disk full'));
+      }
+      await pending;
+    });
+    if (outcome === 'success') {
+      expect(deletePhoto).not.toHaveBeenCalledWith(newPath, 1);
+    } else {
+      expect(deletePhoto).toHaveBeenCalledWith(newPath, 1);
+    }
+    expect(navigation.popTo).not.toHaveBeenCalled();
+  },
+);
+
+test.each(['referenced', 'unreadable'] as const)(
+  'failed unmounted save retains imports when durable ownership is %s',
+  async ownership => {
+    await mount();
+    jest
+      .mocked(launchImageLibrary)
+      .mockResolvedValueOnce({ assets: [{ uri: 'content://one' }] });
+    await press('From gallery');
+    const gate = deferred<typeof draft>();
+    saveInspection.mockReturnValueOnce(gate.promise);
+    let pending!: Promise<void>;
+    await ReactTestRenderer.act(async () => {
+      pending = button('Save as draft').props.onPress();
+    });
+    await ReactTestRenderer.act(async () => {
+      app!.unmount();
+      app = undefined;
+    });
+    storage.set(
+      'inspections',
+      ownership === 'referenced'
+        ? JSON.stringify([{ ...draft, photos: [newPath] }])
+        : '{broken',
+    );
+    gate.reject(new Error('uncertain save outcome'));
+    await pending;
+    expect(deletePhoto).not.toHaveBeenCalledWith(newPath, 1);
+  },
+);
+
+const enterDuration = async (
+  unit: 'hours' | 'minutes' | 'seconds',
+  value: string,
+) => {
+  await ReactTestRenderer.act(async () =>
+    app!.root
+      .findByProps({ accessibilityLabel: `Time taken ${unit}` })
+      .props.onChangeText(value),
+  );
+};
+test('manual optional time saves with a partial draft, resumes its fields and participates in dirty Back handling', async () => {
+  await mount();
+  await press('No');
+  await enterDuration('hours', '1');
+  await enterDuration('minutes', '02');
+  await enterDuration('seconds', '03');
+  await press('Save as draft');
+  expect(readInspections(1)[0].timeTakenSeconds).toBe(3723);
+  expect(notification()?.icon).toBe('success');
+});
+test('invalid supplied time blocks saves, clears when fixed, and Clear removes it', async () => {
+  await mount();
+  await press('No');
+  await enterDuration('minutes', '60');
+  await press('Save as draft');
+  expect(saveInspection).not.toHaveBeenCalled();
+  expect(text()).toContain('Minutes and seconds must be between 0 and 59');
+  await enterDuration('minutes', '59');
+  expect(text()).not.toContain('Minutes and seconds must be between 0 and 59');
+  await press('Clear time taken');
+  await press('Save as draft');
+  expect(readInspections(1)[0]).not.toHaveProperty('timeTakenSeconds');
+});
+test('draft duration restores exactly; preview displays the formatted time without editable timing controls', async () => {
+  storage.set(
+    'inspections',
+    JSON.stringify([{ ...submitted, timeTakenSeconds: 3661 }]),
+  );
+  await mount({ mode: 'preview', id: submitted.id });
+  expect(
+    app!.root.findByProps({ accessibilityLabel: 'Recorded time taken' }).props
+      .children,
+  ).toBe('01:01:01');
+  expect(
+    app!.root.findAll(
+      node => node.props.accessibilityLabel === 'Use saved stopwatch',
+    ),
+  ).toHaveLength(0);
+  expect(
+    app!.root.findAll(
+      node => node.props.accessibilityLabel === 'Time taken hours',
+    ),
+  ).toHaveLength(0);
+});
+test('only the current user’s saved stopwatch sessions are offered, copied in seconds, and never changed', async () => {
+  const base = {
+    id: 'same-id',
+    title: 'Walk-through',
+    elapsedMs: 3723999,
+    startedAt: '2026-12-24T10:00:00Z',
+    stoppedAt: '2026-12-24T11:02:03Z',
+  };
+  saveStopwatchSession(1, { ...base, userId: 1 });
+  saveStopwatchSession(2, {
+    ...base,
+    userId: 2,
+    title: 'Other owner secret title',
+  });
+  const before = readStopwatchSessions(1);
+  await mount();
+  await press('Use saved stopwatch');
+  expect(notification()).toBeNull();
+  expect(app!.root.findByType(StopwatchPicker).props.picker.sessions).toEqual(
+    before,
+  );
+  await press('Walk-through · 01:02:03');
+  expect(
+    app!.root.findByProps({ accessibilityLabel: 'Time taken hours' }).props
+      .value,
+  ).toBe('1');
+  await press('No');
+  await press('Save as draft');
+  expect(readInspections(1)[0].timeTakenSeconds).toBe(3723);
+  expect(readStopwatchSessions(1)).toEqual(before);
+});
+test('empty/error stopwatch picker is optional and does not modify a manually entered duration', async () => {
+  await mount();
+  await enterDuration('minutes', '3');
+  await press('Use saved stopwatch');
+  expect(text()).toContain('No saved stopwatch sessions');
+  await press('Cancel');
+  storage.set('stopwatchSessions', '{broken');
+  await press('Use saved stopwatch');
+  expect(text()).toContain("Couldn't read stopwatch sessions");
+  await press('Cancel');
+  expect(
+    app!.root.findByProps({ accessibilityLabel: 'Time taken minutes' }).props
+      .value,
+  ).toBe('3');
+});
+test.each(['submit', 'edit'] as const)(
+  'offline %s uses informational local-save/queue feedback',
+  async action => {
+    storage.set('inspections', JSON.stringify([submitted]));
+    await mount({
+      mode: action === 'edit' ? 'edit' : 'new',
+      ...(action === 'edit' ? { id: submitted.id } : {}),
+    } as ChecklistFormParams);
+    if (action === 'submit') {
+      await ReactTestRenderer.act(async () =>
+        app!.root
+          .findByProps({ accessibilityLabel: 'Site' })
+          .props.onChangeText('Offline site'),
+      );
+      await press('No');
+      jest
+        .mocked(launchImageLibrary)
+        .mockResolvedValueOnce({ assets: [{ uri: 'content://one' }] });
+      await press('From gallery');
+    }
+    await press(action === 'edit' ? 'Save changes' : 'Submit');
+    expect(notification()?.icon).toBe('info');
+    expect(notification()?.message).toContain('queued for upload');
+    expect(notification()?.message).toContain('app is open');
+  },
+);
+test('a stale picker callback cannot consume a later saved-feedback dialog', async () => {
+  await mount();
+  await press('Use saved stopwatch');
+  const stale = app!.root.findByType(StopwatchPicker).props.onSelect;
+  await press('Cancel');
+  await press('No');
+  await press('Save as draft');
+  await ReactTestRenderer.act(async () => stale('old-session'));
+  expect(notification()?.title).toBe('Draft saved');
+  await dialogAction('OK');
+  expect(navigation.popTo).toHaveBeenCalledTimes(1);
+});
+
+test('feedback reads the latest persisted acknowledgment instead of stale queued state after awaits', async () => {
+  storage.set('inspections', JSON.stringify([submitted]));
+  await mount({ mode: 'edit', id: submitted.id });
+  saveInspection.mockImplementationOnce(async (item, action) => {
+    const saved = await persistInspection(1, item, action);
+    storage.set(
+      'inspections',
+      JSON.stringify([
+        {
+          ...saved,
+          uploadStatus: 'uploaded',
+          uploadedAt: new Date().toISOString(),
+          remoteId: 252,
+        },
+      ]),
+    );
+    return saved;
+  });
+  await press('Save changes');
+  expect(notification()?.icon).toBe('success');
+  expect(notification()?.message).toContain('acknowledged');
+  expect(notification()?.message).not.toContain('queued for upload');
+});
+
+test('a failed upload-status read does not falsely report a photo cleanup failure', async () => {
+  storage.set('inspections', JSON.stringify([submitted]));
+  await mount({ mode: 'edit', id: submitted.id });
+  const realRead = InspectionHandler.readInspections;
+  const read = jest
+    .spyOn(InspectionHandler, 'readInspections')
+    .mockImplementationOnce(realRead)
+    .mockImplementationOnce(() => {
+      throw new Error('read status failed');
+    });
+  try {
+    await press('Save changes');
+    expect(notification()?.icon).toBe('warning');
+    expect(notification()?.message).toContain(
+      "couldn't confirm the upload status",
+    );
+    expect(notification()?.message).not.toContain('photo');
+  } finally {
+    read.mockRestore();
+  }
+});
+
+const savedSession = {
+  id: 'saved-time',
+  userId: 1,
+  title: 'Site check',
+  elapsedMs: 65000,
+  startedAt: '2026-12-24T10:00:00Z',
+  stoppedAt: '2026-12-24T10:01:05Z',
+};
+
+test('selection re-reads the current owner/ID and copies the latest value without writing any storage', async () => {
+  saveStopwatchSession(1, savedSession);
+  await mount();
+  await press('Use saved stopwatch');
+  saveStopwatchSession(1, { ...savedSession, elapsedMs: 129999 });
+  const before = storage.getString('stopwatchSessions');
+  jest.mocked(storage.set).mockClear();
+  await press('Site check · 00:01:05');
+  expect(
+    app!.root.findByProps({ accessibilityLabel: 'Time taken minutes' }).props
+      .value,
+  ).toBe('2');
+  expect(
+    app!.root.findByProps({ accessibilityLabel: 'Time taken seconds' }).props
+      .value,
+  ).toBe('9');
+  expect(storage.getString('stopwatchSessions')).toBe(before);
+  expect(storage.set).not.toHaveBeenCalled();
+  expect(app!.root.findByType(StopwatchPicker).props.picker).toBeNull();
+});
+
+test.each(['removed', 'other-owner', 'corrupt', 'invalid-time'] as const)(
+  '%s saved selection cannot replace manual time or write data; Retry reloads only valid sessions',
+  async kind => {
+    saveStopwatchSession(1, savedSession);
+    await mount();
+    await enterDuration('minutes', '3');
+    await press('Use saved stopwatch');
+    storage.set(
+      'stopwatchSessions',
+      kind === 'corrupt'
+        ? '{bad'
+        : JSON.stringify(
+            kind === 'removed'
+              ? []
+              : [
+                  {
+                    ...savedSession,
+                    userId: kind === 'other-owner' ? 2 : 1,
+                    elapsedMs: kind === 'invalid-time' ? -1 : 65000,
+                    savedAt: '2026-12-24T10:02:00Z',
+                  },
+                ],
+          ),
+    );
+    const before = storage.getString('stopwatchSessions');
+    jest.mocked(storage.set).mockClear();
+    await press('Site check · 00:01:05');
+    expect(text()).toContain("Couldn't use that saved time");
+    expect(
+      app!.root.findByProps({ accessibilityLabel: 'Time taken minutes' }).props
+        .value,
+    ).toBe('3');
+    expect(storage.getString('stopwatchSessions')).toBe(before);
+    expect(storage.set).not.toHaveBeenCalled();
+    storage.set('stopwatchSessions', '[]');
+    saveStopwatchSession(1, { ...savedSession, elapsedMs: 0 });
+    await press('Try again');
+    await press('Site check · 00:00:00');
+    await press('No');
+    await press('Save as draft');
+    expect(readInspections(1)[0].timeTakenSeconds).toBe(0);
+  },
+);
+
+test('Back first cancels the saved-time popup and does not navigate or discard the form', async () => {
+  await mount();
+  await enterDuration('seconds', '12');
+  await press('Use saved stopwatch');
+  await back();
+  expect(notification()).toBeNull();
+  const modal = app!.root.findByType(Modal);
+  await ReactTestRenderer.act(async () => modal.props.onRequestClose());
+  expect(app!.root.findByType(StopwatchPicker).props.picker).toBeNull();
+  expect(
+    app!.root.findByProps({ accessibilityLabel: 'Time taken seconds' }).props
+      .value,
+  ).toBe('12');
+  expect(navigation.dispatch).not.toHaveBeenCalled();
+  await back();
+  expect(notification()?.title).toBe('Save this inspection?');
+});
+
+test('a callback from a closed picker cannot alter a newly opened picker or a later manual value', async () => {
+  saveStopwatchSession(1, savedSession);
+  await mount();
+  await press('Use saved stopwatch');
+  const old = app!.root.findByType(StopwatchPicker).props;
+  await press('Cancel');
+  await enterDuration('seconds', '11');
+  await press('Use saved stopwatch');
+  const active = app!.root.findByType(StopwatchPicker).props.picker;
+  await ReactTestRenderer.act(async () => {
+    old.onSelect(savedSession.id);
+    old.onClose();
+    old.onRetry();
+  });
+  expect(app!.root.findByType(StopwatchPicker).props.picker).toBe(active);
+  expect(
+    app!.root.findByProps({ accessibilityLabel: 'Time taken seconds' }).props
+      .value,
+  ).toBe('11');
+  expect(saveInspection).not.toHaveBeenCalled();
+});
+
+test.each(['draft', 'submit', 'edit'] as const)(
+  '%s rejects invalid manually entered time, preserves storage and accepts it after correction',
+  async action => {
+    storage.set('inspections', JSON.stringify([submitted]));
+    await mount(
+      action === 'edit' ? { mode: 'edit', id: submitted.id } : { mode: 'new' },
+    );
+    if (action !== 'edit') {
+      await ReactTestRenderer.act(async () =>
+        app!.root
+          .findByProps({ accessibilityLabel: 'Site' })
+          .props.onChangeText('Site'),
+      );
+      await press('No');
+      await addGallery();
+    }
+    const before = storage.getString('inspections');
+    const label =
+      action === 'draft'
+        ? 'Save as draft'
+        : action === 'edit'
+        ? 'Save changes'
+        : 'Submit';
+    for (const [unit, value] of [
+      ['minutes', '60'],
+      ['seconds', '-1'],
+      ['hours', '1.5'],
+    ] as const) {
+      await enterDuration(unit, value);
+      await press(label);
+      expect(saveInspection).not.toHaveBeenCalled();
+      expect(text()).toContain('Minutes and seconds must be between 0 and 59');
+      expect(storage.getString('inspections')).toBe(before);
+      await press('Clear time taken');
+    }
+    await enterDuration('seconds', '59');
+    await press(label);
+    expect(saveInspection).toHaveBeenCalledTimes(1);
+    expect(readInspections(1).some(item => item.timeTakenSeconds === 59)).toBe(
+      true,
+    );
+  },
+);
+
+test('copied time alone cannot save a completely empty draft', async () => {
+  saveStopwatchSession(1, savedSession);
+  await mount();
+  await press('Use saved stopwatch');
+  await press('Site check · 00:01:05');
+  await press('Save as draft');
+  expect(saveInspection).not.toHaveBeenCalled();
+  expect(text()).toContain('Add something before saving a draft');
+  await press('No');
+  await press('Save as draft');
+  expect(readInspections(1)[0]).toMatchObject({
+    safe: false,
+    site: '',
+    photos: [],
+    timeTakenSeconds: 65,
+  });
 });

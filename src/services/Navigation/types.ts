@@ -11,12 +11,19 @@ export type InspectionsStackParamList = {
   [ROUTES.CHECKLIST_FORM]: ChecklistFormParams;
 };
 
+export type MoreStackParamList = {
+  [ROUTES.MORE_HOME]: undefined;
+  [ROUTES.OFFLINE_DASHBOARD]: undefined;
+  [ROUTES.STOPWATCH]: undefined;
+};
+
 export type MainTabParamList = {
   [ROUTES.HOME_TAB]: undefined;
   [ROUTES.INSPECTIONS_TAB]:
     | NavigatorScreenParams<InspectionsStackParamList>
     | undefined;
   [ROUTES.PROFILE_TAB]: undefined;
+  [ROUTES.MORE_TAB]: NavigatorScreenParams<MoreStackParamList> | undefined;
 };
 
 export type RootStackParamList = {

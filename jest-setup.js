@@ -116,5 +116,20 @@ beforeEach(() => {
 });
 
 const { ToastAndroid } = require('react-native');
-jest.spyOn(ToastAndroid, 'show').mockImplementation(() => {});
-beforeEach(() => ToastAndroid.show.mockClear());
+beforeEach(() => {
+  jest
+    .spyOn(ToastAndroid, 'show')
+    .mockReset()
+    .mockImplementation(() => {});
+});
+
+jest.mock('@react-native-community/netinfo', () => ({
+  addEventListener: jest.fn(listener => {
+    listener({ isConnected: false, isInternetReachable: false });
+    return jest.fn();
+  }),
+  refresh: jest.fn(async () => ({
+    isConnected: false,
+    isInternetReachable: false,
+  })),
+}));

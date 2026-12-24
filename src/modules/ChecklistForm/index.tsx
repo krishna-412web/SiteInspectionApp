@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Image,
+  Keyboard,
   KeyboardAvoidingView,
   Linking,
   Pressable,
@@ -18,11 +19,18 @@ import { Ionicons } from '@react-native-vector-icons/ionicons/static';
 import { launchCamera, launchImageLibrary } from 'react-native-image-picker';
 import { RESULTS } from 'react-native-permissions';
 import NotificationModal from '../../components/NotificationModal';
+import StopwatchPicker from '../../components/StopwatchPicker';
+import type { StopwatchPickerState } from '../../components/StopwatchPicker';
+import { durationInput, parseDurationInput } from '../../handler/Duration';
+import type { DurationInput } from '../../handler/Duration';
+import { readStopwatchSessions } from '../../handler/Stopwatch';
+import { formatStopwatchTime } from '../Stopwatch/stopwatchSlice';
 import type { Notification } from '../../components/NotificationModal';
 import {
   createInspection,
   formatInspectionTime,
   readInspections,
+  readSavedInspections,
   validateInspection,
 } from '../../handler/Inspection';
 import type {
@@ -72,6 +80,9 @@ const ChecklistForm = ({ route, navigation }: Props) => {
     }
   });
   const [inspection, setInspection] = useState(initial.record);
+  const [duration, setDuration] = useState(() =>
+    durationInput(initial.record.timeTakenSeconds),
+  );
   const baseline = useRef(initial.record);
   const current = useRef(initial.record);
   const imported = useRef(new Set<string>());
@@ -83,10 +94,13 @@ const ChecklistForm = ({ route, navigation }: Props) => {
   const [error, setError] = useState<string | null>(null);
   const [notification, setNotification] = useState<Notification | null>(null);
   const notificationRef = useRef<Notification | null>(null);
+  const [picker, setPicker] = useState<StopwatchPickerState | null>(null);
+  const pickerRef = useRef<StopwatchPickerState | null>(null);
   const validationAction = useRef<InspectionAction>('submit');
   const dirty =
     inspection.site !== baseline.current.site ||
     inspection.safe !== baseline.current.safe ||
+    inspection.timeTakenSeconds !== baseline.current.timeTakenSeconds ||
     JSON.stringify(inspection.photos) !==
       JSON.stringify(baseline.current.photos);
 
@@ -96,6 +110,7 @@ const ChecklistForm = ({ route, navigation }: Props) => {
     return () => {
       mounted.current = false;
       notificationRef.current = null;
+      pickerRef.current = null;
       Promise.allSettled(
         [...pendingPhotos].map(path => deletePhoto(path, userId)),
       );
@@ -110,16 +125,18 @@ const ChecklistForm = ({ route, navigation }: Props) => {
     setNotification(next);
   };
 
-  const finishNotification = (index?: number) => {
-    const active = notificationRef.current;
-    if (!active || !mounted.current) {
+  const finishNotification = (
+    expected: Notification | null,
+    index?: number,
+  ) => {
+    if (!expected || notificationRef.current !== expected || !mounted.current) {
       return;
     }
     notificationRef.current = null;
     setNotification(null);
     return index === undefined
-      ? active.onDismiss?.()
-      : active.actions[index]?.onPress?.();
+      ? expected.onDismiss?.()
+      : expected.actions[index]?.onPress?.();
   };
 
   const change = (next: Inspection) => {
@@ -137,11 +154,100 @@ const ChecklistForm = ({ route, navigation }: Props) => {
     });
   };
 
+  const changeDuration = (next: DurationInput) => {
+    if (
+      readOnly ||
+      busy.current ||
+      notificationRef.current ||
+      pickerRef.current ||
+      !mounted.current
+    ) {
+      return;
+    }
+    setDuration(next);
+    change({ ...current.current, timeTakenSeconds: parseDurationInput(next) });
+  };
+  const closePicker = (expected: StopwatchPickerState | null) => {
+    if (!expected || pickerRef.current !== expected || !mounted.current) {
+      return;
+    }
+    pickerRef.current = null;
+    setPicker(null);
+  };
+  const chooseStopwatch = () => {
+    if (
+      readOnly ||
+      busy.current ||
+      notificationRef.current ||
+      pickerRef.current ||
+      !mounted.current
+    ) {
+      return;
+    }
+    Keyboard.dismiss();
+    let next: StopwatchPickerState;
+    try {
+      next = {
+        sessions: readStopwatchSessions(userId).sort(
+          (a, b) => Date.parse(b.savedAt) - Date.parse(a.savedAt),
+        ),
+        error: null,
+      };
+    } catch {
+      next = {
+        sessions: [],
+        error:
+          "Couldn't read stopwatch sessions. Try again or enter the time manually.",
+      };
+    }
+    pickerRef.current = next;
+    setPicker(next);
+  };
+  const selectStopwatch = (
+    expected: StopwatchPickerState | null,
+    id: string,
+  ) => {
+    if (
+      !expected ||
+      pickerRef.current !== expected ||
+      readOnly ||
+      busy.current ||
+      notificationRef.current ||
+      !mounted.current
+    ) {
+      return;
+    }
+    try {
+      const session = readStopwatchSessions(userId).find(
+        item => item.id === id,
+      );
+      if (!session) {
+        throw new Error('Saved stopwatch session no longer exists.');
+      }
+      closePicker(expected);
+      changeDuration(durationInput(Math.floor(session.elapsedMs / 1000)));
+    } catch {
+      const next = {
+        sessions: [],
+        error:
+          "Couldn't use that saved time. Try again or enter the time manually.",
+      };
+      pickerRef.current = next;
+      setPicker(next);
+    }
+  };
+
   const save = async (
     action: InspectionAction,
     exitAction?: NavigationAction,
   ) => {
-    if (busy.current || notificationRef.current || readOnly || initial.error) {
+    if (
+      busy.current ||
+      notificationRef.current ||
+      pickerRef.current ||
+      readOnly ||
+      initial.error
+    ) {
       return;
     }
     validationAction.current = action;
@@ -155,10 +261,28 @@ const ChecklistForm = ({ route, navigation }: Props) => {
     setWorking(true);
     let saved: Inspection;
     const previousPhotos = baseline.current.photos;
+    const pendingPhotos = [...imported.current];
+    imported.current.clear();
     try {
-      saved = saveInspection(current.current, action);
+      saved = await saveInspection(current.current, action);
     } catch {
       busy.current = false;
+      if (!mounted.current) {
+        try {
+          const retained = new Set(
+            readSavedInspections().flatMap(item => item.photos),
+          );
+          await Promise.allSettled(
+            pendingPhotos
+              .filter(path => !retained.has(path))
+              .map(path => deletePhoto(path, userId)),
+          );
+        } catch {
+          /* Keep files when durable ownership cannot be checked. */
+        }
+        return;
+      }
+      pendingPhotos.forEach(path => imported.current.add(path));
       setWorking(false);
       setError(
         "Couldn't save this inspection. Your changes are still here. Try again.",
@@ -168,7 +292,9 @@ const ChecklistForm = ({ route, navigation }: Props) => {
     baseline.current = saved;
     current.current = saved;
     imported.current.clear();
-    setInspection(saved);
+    if (mounted.current) {
+      setInspection(saved);
+    }
     let cleanupFailed = false;
     try {
       const retained = new Set(
@@ -201,6 +327,17 @@ const ChecklistForm = ({ route, navigation }: Props) => {
         }
       }
     };
+    let uploaded = false;
+    let statusUnreadable = false;
+    if (action !== 'draft') {
+      try {
+        uploaded =
+          readInspections(userId).find(item => item.id === saved.id)
+            ?.uploadStatus === 'uploaded';
+      } catch {
+        statusUnreadable = true;
+      }
+    }
     showNotification({
       title:
         action === 'draft'
@@ -210,8 +347,19 @@ const ChecklistForm = ({ route, navigation }: Props) => {
           : 'Changes saved',
       message: cleanupFailed
         ? "Your inspection was saved, but an unused photo file couldn't be removed."
-        : 'Your inspection is saved on this phone.',
-      icon: cleanupFailed ? 'warning' : 'success',
+        : statusUnreadable
+        ? "Saved on this phone, but we couldn't confirm the upload status. Check the Offline dashboard when it can be read again."
+        : action === 'draft'
+        ? 'Your inspection is saved on this phone.'
+        : uploaded
+        ? 'Saved on this phone. The practice upload was acknowledged. Your photos stay on this phone.'
+        : 'Saved on this phone and queued for upload. We will upload it when your phone is online and this app is open.',
+      icon:
+        cleanupFailed || statusUnreadable
+          ? 'warning'
+          : action === 'draft' || uploaded
+          ? 'success'
+          : 'info',
       actions: [{ text: 'OK', onPress: finishSave }],
       onDismiss: finishSave,
     });
@@ -245,7 +393,7 @@ const ChecklistForm = ({ route, navigation }: Props) => {
       navigation.dispatch(data.action);
       return;
     }
-    if (notificationRef.current) {
+    if (notificationRef.current || pickerRef.current) {
       return;
     }
     if (busy.current) {
@@ -287,7 +435,12 @@ const ChecklistForm = ({ route, navigation }: Props) => {
   });
 
   const addPhotos = async (source: 'camera' | 'gallery') => {
-    if (busy.current || notificationRef.current || readOnly) {
+    if (
+      busy.current ||
+      notificationRef.current ||
+      pickerRef.current ||
+      readOnly
+    ) {
       return;
     }
     busy.current = true;
@@ -364,7 +517,12 @@ const ChecklistForm = ({ route, navigation }: Props) => {
   };
 
   const removePhoto = (path: string) => {
-    if (busy.current || notificationRef.current || readOnly) {
+    if (
+      busy.current ||
+      notificationRef.current ||
+      pickerRef.current ||
+      readOnly
+    ) {
       return;
     }
     showNotification({
@@ -480,13 +638,19 @@ const ChecklistForm = ({ route, navigation }: Props) => {
                       : `ⓘ ${problems.length} ${
                           problems.length === 1 ? 'thing' : 'things'
                         } to fix before you can ${
-                          mode === 'edit' ? 'save changes' : 'submit'
+                          mode === 'edit'
+                            ? 'save changes'
+                            : validationAction.current === 'draft'
+                            ? 'save a draft'
+                            : 'submit'
                         }`}
                   </Text>
                   <Text style={styles.caption}>
                     {problems.find(problem => problem.field === 'form')
                       ?.message ??
-                      'Fill in the site, pick Yes or No, and add at least one photo.'}
+                      (validationAction.current === 'draft'
+                        ? 'Time taken is optional. Check the highlighted duration or clear it before saving.'
+                        : 'Check the highlighted fields. Site, Yes/No and a photo are required; time taken is optional.')}
                   </Text>
                 </View>
               )}
@@ -658,6 +822,89 @@ const ChecklistForm = ({ route, navigation }: Props) => {
                 )}
                 {fieldError('photos')}
               </View>
+              <View
+                style={[
+                  styles.card,
+                  problems.some(problem => problem.field === 'timeTaken') &&
+                    styles.errorBorder,
+                ]}
+              >
+                <View style={styles.labelRow}>
+                  <Text style={styles.label}>Time taken</Text>
+                  <Text style={styles.caption}>Optional</Text>
+                </View>
+                {readOnly ? (
+                  <Text
+                    accessibilityLabel="Recorded time taken"
+                    style={styles.label}
+                  >
+                    {inspection.timeTakenSeconds === undefined
+                      ? 'Not recorded'
+                      : formatStopwatchTime(inspection.timeTakenSeconds * 1000)}
+                  </Text>
+                ) : (
+                  <>
+                    <Text style={styles.caption}>
+                      Enter a duration or copy one of your saved stopwatch
+                      sessions.
+                    </Text>
+                    <View style={styles.durationRow}>
+                      {(['hours', 'minutes', 'seconds'] as const).map(unit => (
+                        <View key={unit} style={styles.durationPart}>
+                          <Text style={styles.caption}>
+                            {unit === 'hours'
+                              ? 'Hours'
+                              : unit === 'minutes'
+                              ? 'Minutes'
+                              : 'Seconds'}
+                          </Text>
+                          <TextInput
+                            accessibilityLabel={`Time taken ${unit}`}
+                            value={duration[unit]}
+                            onChangeText={value =>
+                              changeDuration({ ...duration, [unit]: value })
+                            }
+                            editable={!working}
+                            keyboardType="number-pad"
+                            maxLength={unit === 'hours' ? 9 : 2}
+                            placeholder="0"
+                            placeholderTextColor={theme.colors.mutedText}
+                            style={[
+                              styles.input,
+                              problems.some(
+                                problem => problem.field === 'timeTaken',
+                              ) && styles.errorBorder,
+                            ]}
+                          />
+                        </View>
+                      ))}
+                    </View>
+                    {fieldError('timeTaken')}
+                    <View style={styles.row}>
+                      <Pressable
+                        accessibilityRole="button"
+                        accessibilityLabel="Use saved stopwatch"
+                        disabled={working}
+                        style={styles.secondary}
+                        onPress={chooseStopwatch}
+                      >
+                        <Text style={styles.primaryText}>
+                          Use saved stopwatch
+                        </Text>
+                      </Pressable>
+                      <Pressable
+                        accessibilityRole="button"
+                        accessibilityLabel="Clear time taken"
+                        disabled={working}
+                        style={styles.secondary}
+                        onPress={() => changeDuration(durationInput())}
+                      >
+                        <Text style={styles.primaryText}>Clear</Text>
+                      </Pressable>
+                    </View>
+                  </>
+                )}
+              </View>
             </ScrollView>
           </KeyboardAvoidingView>
           <View style={[styles.footer, working && styles.disabled]}>
@@ -711,10 +958,21 @@ const ChecklistForm = ({ route, navigation }: Props) => {
           </View>
         </>
       )}
+      <StopwatchPicker
+        picker={picker}
+        onSelect={id => selectStopwatch(picker, id)}
+        onClose={() => closePicker(picker)}
+        onRetry={() => {
+          if (picker && pickerRef.current === picker && mounted.current) {
+            closePicker(picker);
+            chooseStopwatch();
+          }
+        }}
+      />
       <NotificationModal
         notification={notification}
-        onAction={finishNotification}
-        onDismiss={() => finishNotification()}
+        onAction={index => finishNotification(notification, index)}
+        onDismiss={() => finishNotification(notification)}
       />
     </SafeAreaView>
   );

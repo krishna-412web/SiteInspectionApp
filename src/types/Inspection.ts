@@ -10,4 +10,9 @@ export type Inspection = {
   createdAt: string;
   updatedAt: string;
   submittedAt?: string;
+  timeTakenSeconds?: number;
+  uploadStatus?: 'waiting' | 'uploaded';
+  uploadedAt?: string;
+  remoteId?: number;
+  uploadError?: string;
 };

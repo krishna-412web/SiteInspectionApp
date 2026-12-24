@@ -6,16 +6,21 @@ import { theme } from '../../theme/theme';
 import type { Inspection } from '../../types/Inspection';
 import styles from './style';
 
-function InspectionRow({
+const InspectionRow = ({
   inspection,
   onPress,
 }: {
   inspection: Inspection;
   onPress: () => void;
-}) {
+}) => {
   const [failedPhoto, setFailedPhoto] = useState<string | null>(null);
   const photo = inspection.photos[0];
   const draft = inspection.status === 'draft';
+  const uploadLabel = draft
+    ? null
+    : inspection.uploadStatus === 'uploaded'
+    ? 'Uploaded'
+    : 'Waiting to upload';
   const safety =
     inspection.safe === null
       ? 'Not answered yet'
@@ -27,7 +32,7 @@ function InspectionRow({
       accessibilityRole="button"
       accessibilityLabel={`${inspection.site || 'No site yet'}, ${safety}, ${
         draft ? 'In progress' : 'Submitted'
-      }`}
+      }${uploadLabel ? `, ${uploadLabel}` : ''}`}
       onPress={onPress}
       style={styles.row}
     >
@@ -53,12 +58,26 @@ function InspectionRow({
         <Text style={styles.caption}>
           {safety} · {formatInspectionTime(inspection.updatedAt)}
         </Text>
+        <View style={styles.badges}>
+          <Text style={[styles.pill, draft ? styles.draft : styles.submitted]}>
+            {draft ? 'In progress' : 'Submitted'}
+          </Text>
+          {uploadLabel && (
+            <Text
+              style={[
+                styles.pill,
+                inspection.uploadStatus === 'uploaded'
+                  ? styles.submitted
+                  : styles.draft,
+              ]}
+            >
+              {uploadLabel}
+            </Text>
+          )}
+        </View>
       </View>
-      <Text style={[styles.pill, draft ? styles.draft : styles.submitted]}>
-        {draft ? 'In progress' : 'Submitted'}
-      </Text>
     </Pressable>
   );
-}
+};
 
 export default InspectionRow;
