@@ -1,68 +1,48 @@
-import { createContext, useCallback, useContext, useState } from 'react';
+import { useCallback, useMemo } from 'react';
 import type { PropsWithChildren } from 'react';
-import { persistInspection, readInspections } from '../../handler/Inspection';
+import { useSelector } from 'react-redux';
 import type { InspectionAction } from '../../handler/Inspection';
 import type { Inspection } from '../../types/Inspection';
+import { InspectionStoreProvider, useInspectionStore } from '../Store/Provider';
+import type { RootState } from '../Store';
+import UploadSync from '../Store/UploadSync';
 import { useAuth } from './AuthContext';
 
-type InspectionsState = {
-  inspections: Inspection[];
-  error: string | null;
-  refresh: () => void;
-  getInspection: (id: string) => Inspection;
-  saveInspection: (item: Inspection, action: InspectionAction) => Inspection;
-};
-
-const InspectionsContext = createContext<InspectionsState | undefined>(
-  undefined,
-);
-
-export function InspectionsProvider({ children }: PropsWithChildren) {
+export const InspectionsProvider = ({ children }: PropsWithChildren) => {
   const { user } = useAuth();
-  const userId = user?.id ?? 0;
-  const [inspections, setInspections] = useState<Inspection[]>([]);
-  const [error, setError] = useState<string | null>(null);
-  const refresh = useCallback(() => {
-    try {
-      setInspections(readInspections(userId));
-      setError(null);
-    } catch {
-      setInspections([]);
-      setError("Couldn't read your inspections");
-    }
-  }, [userId]);
-
-  if (!user) {
-    return null;
-  }
-
-  function getInspection(id: string) {
-    const item = readInspections(userId).find(record => record.id === id);
+  return user ? (
+    <InspectionStoreProvider key={user.id} userId={user.id}>
+      <UploadSync>{children}</UploadSync>
+    </InspectionStoreProvider>
+  ) : null;
+};
+export const useInspections = () => {
+  const { user } = useAuth();
+  const services = useInspectionStore();
+  const state = useSelector((root: RootState) => root.inspections);
+  const userId = user?.id;
+  const inspections = useMemo(
+    () => state.items.filter(item => item.userId === userId),
+    [state.items, userId],
+  );
+  const refresh = useCallback(
+    () => services.refresh().catch(() => undefined),
+    [services],
+  );
+  const getInspection = (id: string) => {
+    const item = inspections.find(record => record.id === id);
     if (!item) {
       throw new Error('Inspection not found.');
     }
     return { ...item, photos: [...item.photos] };
-  }
-
-  function saveInspection(item: Inspection, action: InspectionAction) {
-    const saved = persistInspection(userId, item, action);
-    refresh();
-    return saved;
-  }
-
-  return (
-    <InspectionsContext.Provider
-      value={{ inspections, error, refresh, getInspection, saveInspection }}
-    >
-      {children}
-    </InspectionsContext.Provider>
-  );
-}
-
-export function useInspections() {
-  const context = useContext(InspectionsContext);
-  if (!context) {
-    throw new Error('useInspections must be used inside InspectionsProvider.');
-  }
-  return context;
-}
+  };
+  const saveInspection = (item: Inspection, action: InspectionAction) =>
+    services.saveInspection(userId!, item, action);
+  return {
+    inspections,
+    error: state.error,
+    refresh,
+    getInspection,
+    saveInspection,
+  };
+};

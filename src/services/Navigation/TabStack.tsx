@@ -9,6 +9,7 @@ import Profile from '../../modules/Profile';
 import { ROUTES } from '../../preference/StaticVariables';
 import { theme } from '../../theme/theme';
 import InspectionsStack from './InspectionsStack';
+import MoreStack from './MoreStack';
 import type { MainTabParamList } from './types';
 
 const Tab = createBottomTabNavigator<MainTabParamList>();
@@ -52,6 +53,19 @@ const profileOptions: BottomTabNavigationOptions = {
   ),
 };
 
+const moreOptions: BottomTabNavigationOptions = {
+  title: 'More',
+  tabBarAccessibilityLabel: 'More tab',
+  tabBarIcon: ({ color, size }) => (
+    <Ionicons
+      name="grid-outline"
+      color={color}
+      size={size}
+      accessible={false}
+    />
+  ),
+};
+
 function TabStack() {
   const { user } = useAuth();
   return (
@@ -66,8 +80,15 @@ function TabStack() {
             backgroundColor: theme.colors.card,
             borderTopColor: theme.colors.border,
             display:
-              route.name === ROUTES.INSPECTIONS_TAB &&
-              getFocusedRouteNameFromRoute(route) === ROUTES.CHECKLIST_FORM
+              (route.name === ROUTES.INSPECTIONS_TAB &&
+                getFocusedRouteNameFromRoute(route) ===
+                  ROUTES.CHECKLIST_FORM) ||
+              (route.name === ROUTES.MORE_TAB &&
+                [ROUTES.OFFLINE_DASHBOARD, ROUTES.STOPWATCH].includes(
+                  getFocusedRouteNameFromRoute(route) as
+                    | typeof ROUTES.OFFLINE_DASHBOARD
+                    | typeof ROUTES.STOPWATCH,
+                ))
                 ? 'none'
                 : 'flex',
           },
@@ -91,6 +112,11 @@ function TabStack() {
           name={ROUTES.PROFILE_TAB}
           component={Profile}
           options={profileOptions}
+        />
+        <Tab.Screen
+          name={ROUTES.MORE_TAB}
+          component={MoreStack}
+          options={moreOptions}
         />
       </Tab.Navigator>
     </InspectionsProvider>

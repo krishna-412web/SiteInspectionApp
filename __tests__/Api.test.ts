@@ -5,8 +5,10 @@ import {
   isConnectionError,
   isInvalidCredentialsError,
   loginUser,
+  uploadInspection,
 } from '../src/services/Api';
 import { getToken } from '../src/handler/Token';
+import { submitted } from '../testUtils/inspections';
 import { loginResponse } from '../testUtils/auth';
 
 jest.mock('../src/handler/Token', () => ({ getToken: jest.fn() }));
@@ -92,4 +94,65 @@ test('classifies 400 uniformly and distinguishes connection/server errors', () =
   ).toBe(true);
   expect(isInvalidCredentialsError(new Error('local'))).toBe(false);
   expect(isConnectionError(new Error('invalid body'))).toBe(false);
+});
+
+test('practice upload sends a summary without private file paths, token or photo bytes and accepts a matching acknowledgment', async () => {
+  adapter.mockImplementationOnce(async config => ({
+    config,
+    data: { id: 252, userId: submitted.userId, title: submitted.site },
+    headers: {},
+    status: 201,
+    statusText: 'Created',
+  }));
+  const controller = new AbortController();
+  await expect(uploadInspection(submitted, controller.signal)).resolves.toEqual(
+    { id: 252 },
+  );
+  const config = adapter.mock.calls[0][0];
+  expect(config.url).toBe('/posts/add');
+  expect(config.signal).toBe(controller.signal);
+  const payload = JSON.parse(config.data);
+  expect(payload).toMatchObject({ title: submitted.site, userId: 1 });
+  expect(JSON.parse(payload.body)).toEqual({
+    inspectionId: submitted.id,
+    site: submitted.site,
+    safe: false,
+    photoCount: 1,
+    updatedAt: submitted.updatedAt,
+  });
+  expect(config.data).not.toContain('/documents');
+  expect(getToken).not.toHaveBeenCalled();
+});
+test.each([
+  { id: 0, userId: 1, title: submitted.site },
+  { id: 252, userId: 2, title: submitted.site },
+  { id: 252, userId: 1, title: 'Wrong record' },
+])(
+  'invalid upload acknowledgment is never reported as Uploaded: %p',
+  async data => {
+    adapter.mockImplementationOnce(async config => ({
+      config,
+      data,
+      headers: {},
+      status: 201,
+      statusText: 'Created',
+    }));
+    await expect(uploadInspection(submitted)).rejects.toThrow(
+      'Invalid upload response.',
+    );
+  },
+);
+
+test('upload includes optional inspection seconds without attaching a stopwatch session or private paths', async () => {
+  adapter.mockImplementationOnce(async config => ({
+    config,
+    data: { id: 252, userId: submitted.userId, title: submitted.site },
+    headers: {},
+    status: 201,
+    statusText: 'Created',
+  }));
+  await uploadInspection({ ...submitted, timeTakenSeconds: 3723 });
+  expect(
+    JSON.parse(JSON.parse(adapter.mock.calls[0][0].data).body),
+  ).toMatchObject({ timeTakenSeconds: 3723 });
 });

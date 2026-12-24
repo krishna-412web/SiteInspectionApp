@@ -15,6 +15,7 @@ export default StyleSheet.create({
     borderRadius: theme.radius.card,
   },
   photo: {
+    flexShrink: 0,
     width: theme.size.touchTarget,
     height: theme.size.touchTarget,
     borderRadius: theme.spacing.xs,
@@ -24,7 +25,7 @@ export default StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  details: { flex: 1 },
+  details: { flex: 1, minWidth: 0 },
   site: {
     color: theme.colors.text,
     fontSize: theme.fontSize.body,
@@ -35,7 +36,15 @@ export default StyleSheet.create({
     fontSize: theme.fontSize.small,
     marginTop: theme.spacing.xs,
   },
+  badges: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: theme.spacing.xs,
+    marginTop: theme.spacing.sm,
+  },
   pill: {
+    maxWidth: '100%',
+    flexShrink: 1,
     fontSize: theme.fontSize.small,
     borderRadius: theme.radius.round,
     paddingHorizontal: theme.spacing.sm,

@@ -172,4 +172,6 @@ export default StyleSheet.create({
     fontWeight: '600',
   },
   fieldError: { color: theme.colors.danger, fontSize: theme.fontSize.small },
+  durationRow: { flexDirection: 'row', gap: theme.spacing.sm },
+  durationPart: { flex: 1, gap: theme.spacing.xs },
 });

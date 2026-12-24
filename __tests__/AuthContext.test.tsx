@@ -210,3 +210,45 @@ test('profile removal failure does not publish logout; retry clears only the ses
   );
   expect(storage.clearAll).not.toHaveBeenCalled();
 });
+
+test('logout invalidates the upload session immediately, and failure recovery gets a fresh identity', async () => {
+  await mount();
+  await ReactTestRenderer.act(async () => auth.signIn(user, 'token'));
+  const first = auth.getActiveSession();
+  expect(first?.userId).toBe(user.id);
+  const gate = deferred<boolean>();
+  jest.mocked(Keychain.resetGenericPassword).mockReturnValueOnce(gate.promise);
+  let operation!: Promise<void>;
+  await ReactTestRenderer.act(async () => {
+    operation = auth.signOut();
+  });
+  expect(auth.user).toEqual(user);
+  expect(auth.getActiveSession()).toBeNull();
+  await ReactTestRenderer.act(async () => {
+    gate.reject(new Error('native unavailable'));
+    await expect(operation).rejects.toThrow();
+  });
+  expect(auth.getActiveSession()?.userId).toBe(user.id);
+  expect(auth.getActiveSession()).not.toBe(first);
+  await ReactTestRenderer.act(async () => auth.signOut());
+  expect(auth.getActiveSession()).toBeNull();
+});
+
+test('a late logout rejection after unmount cannot revive the session reference', async () => {
+  await mount();
+  await ReactTestRenderer.act(async () => auth.signIn(user, 'token'));
+  const getter = auth.getActiveSession;
+  const gate = deferred<boolean>();
+  jest.mocked(Keychain.resetGenericPassword).mockReturnValueOnce(gate.promise);
+  let operation!: Promise<void>;
+  await ReactTestRenderer.act(async () => {
+    operation = auth.signOut();
+  });
+  await ReactTestRenderer.act(async () => {
+    app!.unmount();
+    app = undefined;
+  });
+  gate.reject(new Error('late rejection'));
+  await expect(operation).rejects.toThrow();
+  expect(getter()).toBeNull();
+});

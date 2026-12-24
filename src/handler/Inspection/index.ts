@@ -4,7 +4,7 @@ import { storage } from '../Storage';
 
 export type InspectionAction = 'draft' | 'submit' | 'edit';
 export type InspectionProblem = {
-  field: 'site' | 'safe' | 'photos' | 'form';
+  field: 'site' | 'safe' | 'photos' | 'form' | 'timeTaken';
   message: string;
 };
 
@@ -12,20 +12,32 @@ export const validateInspection = (
   inspection: Inspection,
   action: InspectionAction = 'submit',
 ): InspectionProblem[] => {
+  const problems: InspectionProblem[] = [];
+  if (
+    inspection.timeTakenSeconds !== undefined &&
+    (!Number.isSafeInteger(inspection.timeTakenSeconds) ||
+      inspection.timeTakenSeconds < 0)
+  ) {
+    problems.push({
+      field: 'timeTaken',
+      message:
+        'Enter whole hours, minutes and seconds. Minutes and seconds must be between 0 and 59.',
+    });
+  }
   if (action === 'draft') {
-    return !inspection.site.trim() &&
+    if (
+      !inspection.site.trim() &&
       inspection.safe === null &&
       !inspection.photos.length
-      ? [
-          {
-            field: 'form',
-            message:
-              'Add a site, choose Yes or No, or add a photo before saving a draft.',
-          },
-        ]
-      : [];
+    ) {
+      problems.push({
+        field: 'form',
+        message:
+          'Add a site, choose Yes or No, or add a photo before saving a draft.',
+      });
+    }
+    return problems;
   }
-  const problems: InspectionProblem[] = [];
   if (!inspection.site.trim()) {
     problems.push({ field: 'site', message: 'Enter the site' });
   }
@@ -68,6 +80,10 @@ const isInspection = (value: unknown): value is Inspection => {
     Number.isSafeInteger(item.userId) &&
     item.userId > 0 &&
     typeof item.site === 'string' &&
+    (item.timeTakenSeconds === undefined ||
+      (typeof item.timeTakenSeconds === 'number' &&
+        Number.isSafeInteger(item.timeTakenSeconds) &&
+        item.timeTakenSeconds >= 0)) &&
     (item.safe === null || typeof item.safe === 'boolean') &&
     Array.isArray(item.photos) &&
     item.photos.every(path => typeof path === 'string' && path.length > 0) &&
@@ -75,12 +91,27 @@ const isInspection = (value: unknown): value is Inspection => {
     isDate(item.createdAt) &&
     isDate(item.updatedAt) &&
     (item.submittedAt === undefined || isDate(item.submittedAt)) &&
-    (item.status !== 'submitted' || isDate(item.submittedAt))
+    (item.status !== 'submitted' || isDate(item.submittedAt)) &&
+    (item.uploadStatus === undefined ||
+      item.uploadStatus === 'waiting' ||
+      item.uploadStatus === 'uploaded') &&
+    (item.uploadError === undefined || typeof item.uploadError === 'string') &&
+    (item.uploadedAt === undefined || isDate(item.uploadedAt)) &&
+    (item.remoteId === undefined ||
+      (Number.isSafeInteger(item.remoteId) && item.remoteId > 0)) &&
+    (item.status !== 'draft' ||
+      (item.uploadStatus === undefined &&
+        item.uploadedAt === undefined &&
+        item.remoteId === undefined &&
+        item.uploadError === undefined)) &&
+    (item.uploadStatus !== 'uploaded' ||
+      (isDate(item.uploadedAt) &&
+        Number.isSafeInteger(item.remoteId) &&
+        item.remoteId! > 0))
   );
 };
 
-const readSavedInspections = (): Inspection[] => {
-  const saved = storage.getString(StaticVariables.STORAGE_KEY_INSPECTIONS);
+export const parseInspections = (saved: string | undefined): Inspection[] => {
   if (saved === undefined) {
     return [];
   }
@@ -96,6 +127,9 @@ const readSavedInspections = (): Inspection[] => {
   return items;
 };
 
+export const readSavedInspections = (): Inspection[] =>
+  parseInspections(storage.getString(StaticVariables.STORAGE_KEY_INSPECTIONS));
+
 export const readInspections = (userId: number): Inspection[] => {
   if (!Number.isSafeInteger(userId) || userId <= 0) {
     throw new Error('Invalid inspection owner.');
@@ -103,10 +137,11 @@ export const readInspections = (userId: number): Inspection[] => {
   return readSavedInspections().filter(item => item.userId === userId);
 };
 
-export const persistInspection = (
+export const prepareInspection = (
   userId: number,
   input: Inspection,
   action: InspectionAction,
+  items: Inspection[],
 ): Inspection => {
   if (!isInspection(input) || input.userId !== userId) {
     throw new Error('Invalid inspection.');
@@ -115,7 +150,6 @@ export const persistInspection = (
   if (problems.length) {
     throw new Error(problems[0].message);
   }
-  const items = readSavedInspections();
   const index = items.findIndex(
     item => item.id === input.id && item.userId === userId,
   );
@@ -138,16 +172,13 @@ export const persistInspection = (
     status: action === 'draft' ? 'draft' : 'submitted',
     createdAt: previous?.createdAt ?? input.createdAt,
     updatedAt: now,
+    ...(input.timeTakenSeconds === undefined
+      ? {}
+      : { timeTakenSeconds: input.timeTakenSeconds }),
     ...(action === 'draft'
       ? {}
-      : { submittedAt: previous?.submittedAt ?? now }),
+      : { submittedAt: previous?.submittedAt ?? now, uploadStatus: 'waiting' }),
   };
-  if (index === -1) {
-    items.push(saved);
-  } else {
-    items.splice(index, 1, saved);
-  }
-  storage.set(StaticVariables.STORAGE_KEY_INSPECTIONS, JSON.stringify(items));
   return saved;
 };
 
