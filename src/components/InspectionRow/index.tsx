@@ -15,6 +15,7 @@ const InspectionRow = ({
 }) => {
   const [failedPhoto, setFailedPhoto] = useState<string | null>(null);
   const photo = inspection.photos[0];
+  const photoCount = inspection.photos.length;
   const draft = inspection.status === 'draft';
   const uploadLabel = draft
     ? null
@@ -75,6 +76,7 @@ const InspectionRow = ({
             </Text>
           )}
         </View>
+       { photoCount > 0 && (<Text style={styles.caption}>{photoCount} photo(s)</Text>)}
       </View>
     </Pressable>
   );
