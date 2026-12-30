@@ -61,3 +61,9 @@ New components/StopwatchPicker separates saved-history selection from alert conf
 Review found one affected asynchronous refresh issue: Context dropped the store refresh promise and the list cleared refreshing immediately. Returning/awaiting that promise preserves focus reloads and correctly completes pull-to-refresh. Regression coverage includes a deferred read. No unrelated screens refactored.
 
 The separate interactive guide now includes these files/functions in Git diff path order, code snapshots, the optional-duration lab and a three-row scroll/copy/cancel demonstration. Unit/static/browser results and physical-device limitations are recorded separately in the current review report.
+
+## Android SDK build fix —30 December2026
+
+The shared compileSdkVersion is already37. Image-picker8.3.0 hardcodes35, which fails the fbjni0.8.1 minimum compile SDK36 check. android/build.gradle now registers a finalizeDsl override for :react-native-image-picker before the React root plugin runs, using the existing shared compileSdkVersion. This survives dependency reinstalls without editing node_modules. Existing target/min SDKs, dependency versions and Kotlin compatibility settings are retained.
+
+Verification: Windows gradlew.bat :react-native-image-picker:checkReleaseAarMetadata --console=plain and gradlew.bat app:assembleRelease --console=plain both passed. The generated APK is android/app/build/outputs/apk/release/app-release.apk. Existing AGP/Kotlin deprecation warnings remain. No installation or device/UI verification was performed for this build fix.

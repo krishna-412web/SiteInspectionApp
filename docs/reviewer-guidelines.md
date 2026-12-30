@@ -1,5 +1,11 @@
 # Reviewer guidelines — Site Inspection final project
 
+## Android SDK build fix —30 December2026
+
+The shared compileSdkVersion is already37. Image-picker8.3.0 hardcodes35, which fails the fbjni0.8.1 minimum compile SDK36 check. android/build.gradle now registers a finalizeDsl override for :react-native-image-picker before the React root plugin runs, using the existing shared compileSdkVersion. This survives dependency reinstalls without editing node_modules. Existing target/min SDKs, dependency versions and Kotlin compatibility settings are retained.
+
+Verification: Windows gradlew.bat :react-native-image-picker:checkReleaseAarMetadata --console=plain and gradlew.bat app:assembleRelease --console=plain both passed. The generated APK is android/app/build/outputs/apk/release/app-release.apk. Existing AGP/Kotlin deprecation warnings remain. No installation or device/UI verification was performed for this build fix.
+
 ## Current saved-time popup and optional-duration rules —24 December2026
 
 The latest user requests a dedicated custom FlashList selector instead of reusing NotificationModal for saved stopwatch times. Continue feature/offline-tools. New StopwatchPicker has one list, up to three visible sessions at a normal viewport, scrolling for more, themed48dp controls, large-font/short-screen bounds, Cancel/Android Back, empty/error/Retry states. NotificationModal remains confirmations and save feedback. Only current-owner saved sessions appear, newest first. Selecting re-reads the validated common collection by userId/id, copies whole elapsed seconds into the optional Hours/Minutes/Seconds inputs and never edits the stopwatch; stale/missing/corrupt/foreign selections preserve form input.
