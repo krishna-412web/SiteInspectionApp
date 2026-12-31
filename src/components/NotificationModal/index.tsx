@@ -4,6 +4,7 @@ import { theme } from '../../theme/theme';
 import styles from './style';
 
 export type NotificationAction = {
+  key?: string;
   text: string;
   variant?: 'primary' | 'secondary' | 'danger';
   onPress?: () => void | Promise<void>;
@@ -12,7 +13,7 @@ export type NotificationAction = {
 export type Notification = {
   title: string;
   message: string;
-  icon?: 'camera' | 'success' | 'warning';
+  icon?: 'camera' | 'success' | 'warning' | 'info';
   actions: NotificationAction[];
   onDismiss?: () => void;
 };
@@ -27,6 +28,7 @@ const icons = {
   camera: 'videocam-off-outline',
   success: 'checkmark-circle-outline',
   warning: 'alert-circle-outline',
+  info: 'information-circle-outline',
 } as const;
 
 const NotificationModal = ({ notification, onAction, onDismiss }: Props) => {
@@ -76,7 +78,7 @@ const NotificationModal = ({ notification, onAction, onDismiss }: Props) => {
           >
             {notification.actions.map((action, index) => (
               <Pressable
-                key={action.text}
+                key={action.key ?? action.text}
                 accessibilityRole="button"
                 accessibilityLabel={action.text}
                 onPress={() => onAction(index)}

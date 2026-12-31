@@ -30,10 +30,10 @@ const InspectionList = ({
   const newInspection = () => {
     navigation.navigate(ROUTES.CHECKLIST_FORM, { mode: 'new' });
   };
-  const onRefresh = () => {
+  const onRefresh = async () => {
     setRefreshing(true);
     try {
-      refresh();
+      await refresh();
     } finally {
       setRefreshing(false);
     }

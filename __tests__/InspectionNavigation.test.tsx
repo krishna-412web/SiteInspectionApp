@@ -1,5 +1,5 @@
 import React from 'react';
-import { FlatList, Text, TextInput } from 'react-native';
+import { FlatList, Text } from 'react-native';
 import ReactTestRenderer from 'react-test-renderer';
 import App from '../App';
 import ChecklistForm from '../src/modules/ChecklistForm';
@@ -8,7 +8,8 @@ import InspectionList from '../src/modules/InspectionList';
 import InspectionRow from '../src/components/InspectionRow';
 import { saveUser, storage } from '../src/handler/Storage';
 import { saveToken } from '../src/handler/Token';
-import { user } from '../testUtils/auth';
+import { deferred, user } from '../testUtils/auth';
+import * as StoreProvider from '../src/services/Store/Provider';
 import { draft, submitted } from '../testUtils/inspections';
 
 let app: ReactTestRenderer.ReactTestRenderer;
@@ -59,7 +60,9 @@ test('Home new entry has a list underneath; save returns to list and reopening u
     mode: 'new',
   });
   await ReactTestRenderer.act(async () =>
-    app.root.findByType(TextInput).props.onChangeText('New draft'),
+    app.root
+      .findByProps({ accessibilityLabel: 'Site' })
+      .props.onChangeText('New draft'),
   );
   await press('Save as draft');
   expect(app.root.findAllByType(ChecklistForm)).toHaveLength(1);
@@ -82,7 +85,7 @@ test('submitted row opens one preview screen; Edit and Save changes keep that sa
   storage.set('inspections', JSON.stringify([other, submitted]));
   await mount();
   await press('Inspections tab');
-  await press('Block A, Level 2, Not safe, Submitted');
+  await press('Block A, Level 2, Not safe, Submitted, Waiting to upload');
   const key = app.root.findByType(ChecklistForm).props.route.key;
   expect(app.root.findByType(ChecklistForm).props.route.params.mode).toBe(
     'preview',
@@ -92,7 +95,9 @@ test('submitted row opens one preview screen; Edit and Save changes keep that sa
     'edit',
   );
   await ReactTestRenderer.act(async () =>
-    app.root.findByType(TextInput).props.onChangeText('Valid edited site'),
+    app.root
+      .findByProps({ accessibilityLabel: 'Site' })
+      .props.onChangeText('Valid edited site'),
   );
   await press('Save changes');
   expect(app.root.findByType(ChecklistForm).props.route.params.mode).toBe(
@@ -164,4 +169,41 @@ test('InspectionList refocus rereads saved data and recovers from a repaired sha
     app.root.findByType(InspectionList).findAllByType(InspectionRow)[0].props
       .inspection,
   ).toEqual(changed);
+});
+
+test('pull-to-refresh stays active until the asynchronous storage refresh completes', async () => {
+  storage.set('inspections', JSON.stringify([draft]));
+  await mount();
+  await press('Inspections tab');
+  const gate = deferred<void>();
+  const original = StoreProvider.useInspectionStore;
+  const spy = jest
+    .spyOn(StoreProvider, 'useInspectionStore')
+    .mockImplementation(() => ({
+      ...original(),
+      refresh: () => gate.promise,
+    }));
+  try {
+    await ReactTestRenderer.act(async () => app.update(<App />));
+    let pending: Promise<void>;
+    await ReactTestRenderer.act(async () => {
+      pending = app.root
+        .findByType(InspectionList)
+        .findByType(FlatList)
+        .props.onRefresh();
+    });
+    expect(
+      app.root.findByType(InspectionList).findByType(FlatList).props.refreshing,
+    ).toBe(true);
+    await ReactTestRenderer.act(async () => {
+      gate.resolve();
+      await pending;
+    });
+    expect(
+      app.root.findByType(InspectionList).findByType(FlatList).props.refreshing,
+    ).toBe(false);
+  } finally {
+    gate.resolve();
+    spy.mockRestore();
+  }
 });

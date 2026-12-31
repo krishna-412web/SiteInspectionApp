@@ -1,6 +1,7 @@
 import React from 'react';
 import { Modal, ScrollView, StyleSheet, Text } from 'react-native';
 import ReactTestRenderer from 'react-test-renderer';
+import { Ionicons } from '@react-native-vector-icons/ionicons/static';
 import NotificationModal from '../src/components/NotificationModal';
 import type { Notification } from '../src/components/NotificationModal';
 import { theme } from '../src/theme/theme';
@@ -118,5 +119,74 @@ test('success and cleanup warnings use the same acknowledgement presentation', a
       .findAll(node => typeof node.props.onPress === 'function')[0]
       .props.onPress(),
   );
+  expect(onAction).toHaveBeenCalledWith(0);
+});
+
+test('queued submission information uses the shared blue info icon and accent surface', async () => {
+  await mount({
+    title: 'Inspection saved on this phone',
+    message: 'Waiting to upload. We will try when you are back online.',
+    icon: 'info',
+    actions: [{ text: 'OK' }],
+  });
+  const icon = app.root.findByType(Ionicons);
+  expect(icon.props.name).toBe('information-circle-outline');
+  expect(icon.props.color).toBe(theme.colors.primary);
+  expect(icon.props.accessible).toBe(false);
+  expect(StyleSheet.flatten(icon.parent?.props.style).backgroundColor).toBe(
+    theme.colors.accentSurface,
+  );
+  await ReactTestRenderer.act(async () =>
+    app.root
+      .findAll(node => typeof node.props.onPress === 'function')[0]
+      .props.onPress(),
+  );
+  expect(onAction).toHaveBeenCalledWith(0);
+  await ReactTestRenderer.act(async () =>
+    app.root.findByType(Modal).props.onRequestClose(),
+  );
+  expect(onDismiss).toHaveBeenCalledTimes(1);
+});
+
+test('duplicate visible titles use distinct action keys and keep their selection after reordering', async () => {
+  const notification: Notification = {
+    title: 'Choose a saved stopwatch session',
+    message: 'Choose the session for this inspection.',
+    actions: [
+      { key: 'session-a', text: 'Site visit' },
+      { key: 'session-b', text: 'Site visit' },
+    ],
+  };
+  await mount(notification);
+  const actions = app.root.findAll(
+    node => typeof node.props.onPress === 'function',
+  );
+  expect(actions).toHaveLength(2);
+  expect(actions.map(node => node.props.accessibilityLabel)).toEqual([
+    'Site visit',
+    'Site visit',
+  ]);
+  await ReactTestRenderer.act(async () => actions[0].props.onPress());
+  await ReactTestRenderer.act(async () => actions[1].props.onPress());
+  expect(onAction.mock.calls).toEqual([[0], [1]]);
+  await ReactTestRenderer.act(async () => {
+    app.update(
+      <NotificationModal
+        notification={{
+          ...notification,
+          actions: [...notification.actions].reverse(),
+        }}
+        onAction={onAction}
+        onDismiss={onDismiss}
+      />,
+    );
+  });
+  const reordered = app.root.findAll(
+    node => typeof node.props.onPress === 'function',
+  );
+  expect(reordered[0]).toBe(actions[1]);
+  expect(reordered[1]).toBe(actions[0]);
+  onAction.mockClear();
+  await ReactTestRenderer.act(async () => reordered[0].props.onPress());
   expect(onAction).toHaveBeenCalledWith(0);
 });
