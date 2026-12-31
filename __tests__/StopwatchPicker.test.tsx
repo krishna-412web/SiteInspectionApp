@@ -1,5 +1,14 @@
 import React from 'react';
-import { Dimensions, Modal, ScrollView, StyleSheet, Text } from 'react-native';
+import {
+  Dimensions,
+  Keyboard,
+  Modal,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+} from 'react-native';
+import type { KeyboardEvent } from 'react-native';
 import ReactTestRenderer from 'react-test-renderer';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { FlashList } from '@shopify/flash-list';
@@ -49,7 +58,11 @@ const actions = () =>
       typeof node.props.onPress === 'function',
   );
 const action = (label: string) =>
-  actions().find(node => node.props.accessibilityLabel === label)!;
+  actions().find(
+    node =>
+      node.props.accessibilityLabel === label ||
+      node.props.accessibilityLabel?.startsWith(`${label} · Started at `),
+  )!;
 const text = () =>
   app.root.findAllByType(Text).map(node => node.props.children);
 const listHeight = () =>
@@ -85,6 +98,7 @@ afterEach(async () => {
     await ReactTestRenderer.act(async () => app.unmount());
   }
   Dimensions.set({ window: originalWindow, screen: originalScreen });
+  jest.restoreAllMocks();
 });
 
 test('a closed picker creates no native modal or hidden controls', async () => {
@@ -120,7 +134,7 @@ test('one FlashList keeps every session and stable owner/id keys; a row returns 
   expect(row).toBeDefined();
   expect(
     row.findAllByType(Text).filter(node => node.props.numberOfLines === 1),
-  ).toHaveLength(2);
+  ).toHaveLength(4);
   await ReactTestRenderer.act(async () => row.props.onPress());
   expect(onSelect.mock.calls).toEqual([['session-1']]);
   expect(onClose).not.toHaveBeenCalled();
@@ -197,14 +211,14 @@ test('an error hides stale sessions and announces a retryable alert', async () =
   expect(action('Cancel')).toBeDefined();
 });
 
-test('at normal font size the viewport holds exactly three80dp rows without truncating data', async () => {
+test('at normal font size the viewport holds exactly three128dp rows without truncating data', async () => {
   await mount();
   await measure(110, 80);
-  expect(listHeight()).toBe(240);
+  expect(listHeight()).toBe(384);
   expect(app.root.findByType(FlashList).props.data).toHaveLength(5);
   expect(
     StyleSheet.flatten(action('Site visit · 00:01:01').props.style).height,
-  ).toBe(80);
+  ).toBe(128);
 });
 
 test.each([1, 2])(
@@ -212,7 +226,7 @@ test.each([1, 2])(
   async count => {
     await mount({ sessions: sessions.slice(0, count), error: null });
     await measure(110, 80);
-    expect(listHeight()).toBe(80 * count);
+    expect(listHeight()).toBe(128 * count);
   },
 );
 
@@ -250,18 +264,187 @@ test('large fonts scale row height and preserve three full rows when space permi
   resize(1200, 1.75);
   await mount();
   await measure(180, 100);
-  expect(listHeight()).toBe(420);
+  expect(listHeight()).toBe(672);
   expect(
     StyleSheet.flatten(action('Site visit · 00:01:01').props.style).height,
-  ).toBe(140);
+  ).toBe(224);
 });
 
 test('small font preferences do not reduce the normal row or touch-target height', async () => {
   resize(800, 0.8);
   await mount();
   await measure(110, 80);
-  expect(listHeight()).toBe(240);
+  expect(listHeight()).toBe(384);
   expect(
     StyleSheet.flatten(action('Site visit · 00:01:01').props.style).height,
-  ).toBe(80);
+  ).toBe(128);
+});
+
+const search = async (value: string) => {
+  await ReactTestRenderer.act(async () =>
+    app.root.findByType(TextInput).props.onChangeText(value),
+  );
+};
+const update = async (picker: StopwatchPickerState | null) => {
+  await ReactTestRenderer.act(async () =>
+    app.update(
+      <StopwatchPicker
+        picker={picker}
+        onSelect={onSelect}
+        onClose={onClose}
+        onRetry={onRetry}
+      />,
+    ),
+  );
+};
+
+test('rows expose first-start and latest-end local timestamps alongside title and duration', async () => {
+  await mount();
+  const row = action('Site visit · 00:01:01');
+  const lines = row
+    .findAllByType(Text)
+    .filter(node => node.props.numberOfLines === 1);
+  const started = new Date(sessions[0].startedAt).toLocaleString();
+  const ended = new Date(sessions[0].stoppedAt).toLocaleString();
+  expect(
+    lines.map(node => React.Children.toArray(node.props.children).join('')),
+  ).toEqual([
+    'Site visit',
+    '00:01:01',
+    `Started at ${started}`,
+    `Ended at ${ended}`,
+  ]);
+  expect(row.props.accessibilityLabel).toContain(
+    `Started at ${started} · Ended at ${ended}`,
+  );
+  const lineHeights = lines.map(
+    node => StyleSheet.flatten(node.props.style).lineHeight,
+  );
+  const rowStyle = StyleSheet.flatten(row.props.style);
+  expect(rowStyle.height).toBeGreaterThanOrEqual(
+    lineHeights.reduce((total, line) => total + line, 0) +
+      theme.spacing.xs * 3 +
+      theme.spacing.lg * 2,
+  );
+});
+
+test('search trims query, matches title substrings case-insensitively and selects original IDs after filtering', async () => {
+  await mount();
+  const before = JSON.stringify(sessions);
+  const input = app.root.findByType(TextInput);
+  expect(input.props.autoFocus).not.toBe(true);
+  expect(input.props.autoCorrect).toBe(false);
+  expect(input.props.accessibilityLabel).toBe('Search saved stopwatch titles');
+  await search('   PECTION 3   ');
+  const list = app.root.findByType(FlashList);
+  expect(list.props.data).toEqual([sessions[3]]);
+  expect(list.props.keyExtractor(list.props.data[0])).toBe('1:session-3');
+  await ReactTestRenderer.act(async () =>
+    action('Inspection 3 · 00:04:04').props.onPress(),
+  );
+  expect(onSelect).toHaveBeenCalledWith('session-3');
+  expect(JSON.stringify(sessions)).toBe(before);
+  await measure(170, 80);
+  expect(listHeight()).toBe(128);
+  await search('   ');
+  expect(app.root.findByType(FlashList).props.data).toEqual(sessions);
+});
+
+test('no matches differs from no history or read errors and Clear restores all rows without reopening', async () => {
+  await mount();
+  await search('00:01:01');
+  expect(app.root.findAllByType(FlashList)).toHaveLength(0);
+  expect(text()).toContain(
+    'No matching sessions. Try another title or clear the search.',
+  );
+  expect(text()).not.toContain('No saved stopwatch sessions');
+  expect(action('Try again')).toBeUndefined();
+  expect(action('Cancel')).toBeDefined();
+  await ReactTestRenderer.act(async () =>
+    action('Clear search').props.onPress(),
+  );
+  expect(app.root.findByType(TextInput).props.value).toBe('');
+  expect(app.root.findByType(FlashList).props.data).toEqual(sessions);
+  expect(onRetry).not.toHaveBeenCalled();
+});
+
+test('ordinary rerenders and same-owner refresh preserve typing, close/reopen and owner switches clear it', async () => {
+  await mount();
+  await search('inspection');
+  await update({ sessions: [...sessions], error: null });
+  expect(app.root.findByType(TextInput).props.value).toBe('inspection');
+  await update({
+    sessions: [
+      { ...sessions[0], id: 'new-same-owner', title: 'Inspection new' },
+    ],
+    error: null,
+  });
+  expect(app.root.findByType(TextInput).props.value).toBe('inspection');
+  await update(null);
+  await update({ sessions, error: null });
+  expect(app.root.findByType(TextInput).props.value).toBe('');
+  await search('not Michael');
+  await update({
+    sessions: [{ ...sessions[0], userId: 2, title: 'Michael' }],
+    error: null,
+  });
+  expect(app.root.findByType(TextInput).props.value).toBe('');
+  expect(app.root.findByType(FlashList).props.data[0].title).toBe('Michael');
+});
+
+test('a read error during search hides stale rows and no-matches copy, then Retry recovery resets empty-owner query', async () => {
+  await mount();
+  await search('no-match');
+  await update({ sessions: [], error: 'Read failed. Try again.' });
+  expect(text()).toContain('Read failed. Try again.');
+  expect(text()).not.toContain(
+    'No matching sessions. Try another title or clear the search.',
+  );
+  expect(app.root.findAllByType(TextInput)).toHaveLength(0);
+  expect(app.root.findAllByType(FlashList)).toHaveLength(0);
+  await ReactTestRenderer.act(async () => action('Try again').props.onPress());
+  expect(onRetry).toHaveBeenCalledTimes(1);
+  await update({ sessions, error: null });
+  expect(app.root.findByType(TextInput).props.value).toBe('');
+  expect(app.root.findByType(FlashList).props.data).toEqual(sessions);
+});
+
+test('keyboard bounds keep list and fixed Cancel above the frame, avoid double resize subtraction and remove listeners on close', async () => {
+  const callbacks = new Map<string, (event: KeyboardEvent) => void>();
+  const remove = jest.fn();
+  jest.spyOn(Keyboard, 'metrics').mockReturnValue(undefined);
+  jest.spyOn(Keyboard, 'addListener').mockImplementation((event, listener) => {
+    callbacks.set(event, listener);
+    return { remove };
+  });
+  await mount();
+  await measure(170, 80);
+  const show = callbacks.get('keyboardDidShow')!;
+  expect(show).toBeDefined();
+  await ReactTestRenderer.act(async () =>
+    show({
+      endCoordinates: { screenY: 500, screenX: 0, width: 390, height: 300 },
+    } as KeyboardEvent),
+  );
+  const available = 500 - theme.spacing.section * 2;
+  expect(listHeight()).toBe(available - 170 - 80 - 2);
+  expect(
+    StyleSheet.flatten(action('Cancel').parent!.props.style).flexShrink,
+  ).toBe(0);
+  const header = app.root
+    .findAllByType(ScrollView)
+    .find(node => node.props.contentContainerStyle === styles.headerContent)!;
+  expect(header.props.keyboardShouldPersistTaps).toBe('handled');
+  expect(StyleSheet.flatten(header.props.style).maxHeight).toBe(
+    (available - 80 - 2) / 2,
+  );
+  await ReactTestRenderer.act(async () => resize(500));
+  expect(listHeight()).toBe(available - 170 - 80 - 2);
+  await ReactTestRenderer.act(async () =>
+    callbacks.get('keyboardDidHide')!({} as KeyboardEvent),
+  );
+  await ReactTestRenderer.act(async () => resize(800));
+  expect(listHeight()).toBe(384);
+  await update(null);
+  expect(remove).toHaveBeenCalledTimes(2);
 });

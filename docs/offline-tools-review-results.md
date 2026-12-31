@@ -1,5 +1,26 @@
 # Offline tools — code review and verification
 
+## Latest follow-up — stopwatch titles and searchable saved times,31 December2026
+
+Baseline: clean feature/offline-tools HEAD7e121b7. This request is limited to duplicate-title validation, richer/searchable saved-time rows and tests; historical full-feature reports below retain their original scope/date.
+
+Shared title validation rejects same-owner/different-ID duplicates after trim/case normalization, before the screen pauses or saves progress and again at the full-array storage boundary. Same owner/id updates and other-owner reuse are supported; old duplicate-title records remain readable. Picker rows show first Started at and actual Ended at (not savedAt), title and duration. Title-only search, Clear, distinct no-match state, reset on close/owner change, taller scaled rows and keyboard bounds preserve the existing ID callback and owner-filtered ChecklistForm reread/copy flow.
+
+Parent independent review covered ownership/full-array preservation, corrupt/read/write failures, validation before pause, error correction, same-ID exceptions, timestamps, query lifecycle, listener cleanup and layout bounds. Integration review found the richer accessibility label required ChecklistForm test updates; these preserve actual row presses. Added a real normalized-search/current-owner-only/duration-copy/no-write/reopen case. Subagent reviewed the parent test diff without findings. No remaining code blocker found within scope.
+
+|Check|Result|Evidence and limits|
+|---|---|---|
+|Focused subagent Jest|PASS|108 cases/3 suites, including19 new cases.|
+|Full parent Jest|PASS|366 cases/26 suites,20 new in total; --runInBand --detectOpenHandles; zero failed/pending tests.|
+|Full TypeScript and ESLint|PASS|--noEmit; full-project --max-warnings=0.|
+|Formatting and whitespace|PASS|All8 changed runtime/test files; existing CRLF/LF endings preserved; Git diff whitespace.|
+|Scope and source fingerprint|PASS|4 runtime files and4 test files changed;79 other tracked source/test/config files logically unchanged; no package/native/API/schema change.|
+|Physical Android/build|NOT RUN|Prepared nine phone checks; native keyboard geometry and date clipping are not proven by mocks.|
+
+Run evidence: /home/bisdev/.codex/test-runs/react-native/SiteInspectionApp/20261231-134159-stopwatch-title-search. Initial Linux Node full Jest startup was interrupted without results after mounted-drive delay; the identical full command passed on installed Windows Node24.12.0 in31.223s. Static checks passed on Linux and worker static checks independently passed on Windows. No suppressions, dependency installs or test exclusions.
+
+Current [plan](plans/offline-tools/stopwatch-search-plan.md), memory and reviewer rules are updated. Historical local HTML preparation artifacts remain snapshots. No commit/push/PR or device control performed for this follow-up.
+
 Project: SiteInspectionApp. Branch feature/offline-tools; verified main base95fdb2a (Profile PR5). Scope: the whole pending optional-tools feature plus saved sessions/resumable current stopwatch, upload row tags, queued feedback, optional time taken and dedicated FlashList selection. Latest user authorizes co-authored commit, push and PR against main after review. No merge.
 
 ## Review and implementation

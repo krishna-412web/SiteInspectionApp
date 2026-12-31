@@ -19,6 +19,7 @@ import type { Notification } from '../../components/NotificationModal';
 import {
   readStopwatchSessions,
   saveStopwatchSession,
+  validateStopwatchTitle,
 } from '../../handler/Stopwatch';
 import { ROUTES } from '../../preference/StaticVariables';
 import { useAuth } from '../../services/Context/AuthContext';
@@ -52,7 +53,7 @@ const Stopwatch = ({ navigation }: Props) => {
   const [sessions, setSessions] = useState<StopwatchSession[]>([]);
   const [historyError, setHistoryError] = useState<string | null>(null);
   const [saveError, setSaveError] = useState<string | null>(null);
-  const [titleError, setTitleError] = useState(false);
+  const [titleError, setTitleError] = useState<string | null>(null);
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const [notification, setNotification] = useState<Notification | null>(null);
   const notificationRef = useRef<Notification | null>(null);
@@ -136,7 +137,7 @@ const Stopwatch = ({ navigation }: Props) => {
   const clearCurrent = () => {
     try {
       dispatch(reset());
-      setTitleError(false);
+      setTitleError(null);
       setSaveError(null);
       setNow(Date.now());
     } catch {
@@ -206,14 +207,25 @@ const Stopwatch = ({ navigation }: Props) => {
     ) {
       return;
     }
-    if (!stopwatch.title.trim()) {
-      setTitleError(true);
-      return;
-    }
     busy.current = true;
     const captured = Date.now();
     setSaveError(null);
     try {
+      const latest = readStopwatchSessions(userId);
+      const error = validateStopwatchTitle(
+        userId,
+        stopwatch.id,
+        stopwatch.title,
+        latest,
+      );
+      setSessions(
+        latest.sort((a, b) => Date.parse(b.savedAt) - Date.parse(a.savedAt)),
+      );
+      setTitleError(error);
+      if (error) {
+        busy.current = false;
+        return;
+      }
       if (running) {
         dispatch(pause({ now: captured }));
       }
@@ -398,8 +410,15 @@ const Stopwatch = ({ navigation }: Props) => {
                     onChangeText={value => {
                       try {
                         dispatch(setTitle(value));
-                        if (value.trim()) {
-                          setTitleError(false);
+                        if (titleError) {
+                          setTitleError(
+                            validateStopwatchTitle(
+                              userId,
+                              stopwatch.id,
+                              value,
+                              sessions,
+                            ),
+                          );
                         }
                         setSaveError(null);
                       } catch {
@@ -413,7 +432,7 @@ const Stopwatch = ({ navigation }: Props) => {
                   />
                   {titleError && (
                     <Text accessibilityRole="alert" style={styles.error}>
-                      Enter a session title
+                      {titleError}
                     </Text>
                   )}
                 </View>

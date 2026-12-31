@@ -24,6 +24,18 @@ export default StyleSheet.create({
   },
   message: { color: theme.colors.mutedText, fontSize: theme.fontSize.small },
   error: { color: theme.colors.danger, fontSize: theme.fontSize.small },
+  search: { flexDirection: 'row', alignItems: 'center', gap: theme.spacing.sm },
+  searchInput: {
+    flex: 1,
+    minWidth: 0,
+    minHeight: theme.size.touchTarget,
+    padding: theme.spacing.md,
+    color: theme.colors.text,
+    fontSize: theme.fontSize.body,
+    borderWidth: 1,
+    borderColor: theme.colors.border,
+    borderRadius: theme.radius.input,
+  },
   list: { flexShrink: 1, minHeight: 0 },
   session: {
     minWidth: theme.size.touchTarget,
@@ -36,7 +48,17 @@ export default StyleSheet.create({
     borderBottomColor: theme.colors.border,
   },
   sessionText: { flex: 1, gap: theme.spacing.xs },
-  duration: { color: theme.colors.primary, fontSize: theme.fontSize.small },
+  sessionTitle: { lineHeight: theme.fontSize.body * 1.5 },
+  duration: {
+    color: theme.colors.primary,
+    fontSize: theme.fontSize.small,
+    lineHeight: theme.fontSize.small * 1.5,
+  },
+  timestamp: {
+    color: theme.colors.mutedText,
+    fontSize: theme.fontSize.small,
+    lineHeight: theme.fontSize.small * 1.5,
+  },
   footer: { padding: theme.spacing.lg, flexShrink: 0 },
   button: {
     minWidth: theme.size.touchTarget,

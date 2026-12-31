@@ -2,6 +2,7 @@ import React from 'react';
 import type { ComponentProps } from 'react';
 import { Linking, Modal, Text } from 'react-native';
 import ReactTestRenderer from 'react-test-renderer';
+import { FlashList } from '@shopify/flash-list';
 import { usePreventRemove } from '@react-navigation/native';
 import { launchImageLibrary } from 'react-native-image-picker';
 import { RESULTS } from 'react-native-permissions';
@@ -119,6 +120,15 @@ const press = async (label: string) => {
     await button(label).props.onPress();
   });
 };
+const savedTimeLabel = (
+  label: string,
+  session: { startedAt: string; stoppedAt: string },
+) =>
+  `${label} · Started at ${new Date(
+    session.startedAt,
+  ).toLocaleString()} · Ended at ${new Date(
+    session.stoppedAt,
+  ).toLocaleString()}`;
 const text = () => {
   return app!.root
     .findAllByType(Text)
@@ -879,7 +889,7 @@ test('only the current user’s saved stopwatch sessions are offered, copied in 
   expect(app!.root.findByType(StopwatchPicker).props.picker.sessions).toEqual(
     before,
   );
-  await press('Walk-through · 01:02:03');
+  await press(savedTimeLabel('Walk-through · 01:02:03', base));
   expect(
     app!.root.findByProps({ accessibilityLabel: 'Time taken hours' }).props
       .value,
@@ -998,6 +1008,51 @@ const savedSession = {
   stoppedAt: '2026-12-24T10:01:05Z',
 };
 
+test('searching saved times keeps owner isolation and copies a filtered row without changing history', async () => {
+  const roof = {
+    ...savedSession,
+    id: 'roof',
+    title: 'Roof inspection',
+    elapsedMs: 125999,
+  };
+  saveStopwatchSession(1, roof);
+  saveStopwatchSession(1, { ...savedSession, title: 'Ground inspection' });
+  saveStopwatchSession(2, { ...roof, userId: 2, title: 'Roof private task' });
+  const history = storage.getString('stopwatchSessions');
+  await mount();
+  await enterDuration('seconds', '7');
+  await press('Use saved stopwatch');
+  jest.mocked(storage.set).mockClear();
+  await ReactTestRenderer.act(async () =>
+    app!.root
+      .findByProps({ accessibilityLabel: 'Search saved stopwatch titles' })
+      .props.onChangeText('  ROOF  '),
+  );
+  expect(app!.root.findByType(FlashList).props.data).toEqual([
+    expect.objectContaining({ id: roof.id, userId: 1 }),
+  ]);
+  expect(text()).not.toContain('Roof private task');
+  await press(savedTimeLabel('Roof inspection · 00:02:05', roof));
+  expect(
+    app!.root.findByProps({ accessibilityLabel: 'Time taken minutes' }).props
+      .value,
+  ).toBe('2');
+  expect(
+    app!.root.findByProps({ accessibilityLabel: 'Time taken seconds' }).props
+      .value,
+  ).toBe('5');
+  expect(storage.getString('stopwatchSessions')).toBe(history);
+  expect(storage.set).not.toHaveBeenCalled();
+  expect(saveInspection).not.toHaveBeenCalled();
+  await press('Use saved stopwatch');
+  expect(
+    app!.root.findByProps({
+      accessibilityLabel: 'Search saved stopwatch titles',
+    }).props.value,
+  ).toBe('');
+  expect(app!.root.findByType(FlashList).props.data).toHaveLength(2);
+});
+
 test('selection re-reads the current owner/ID and copies the latest value without writing any storage', async () => {
   saveStopwatchSession(1, savedSession);
   await mount();
@@ -1005,7 +1060,7 @@ test('selection re-reads the current owner/ID and copies the latest value withou
   saveStopwatchSession(1, { ...savedSession, elapsedMs: 129999 });
   const before = storage.getString('stopwatchSessions');
   jest.mocked(storage.set).mockClear();
-  await press('Site check · 00:01:05');
+  await press(savedTimeLabel('Site check · 00:01:05', savedSession));
   expect(
     app!.root.findByProps({ accessibilityLabel: 'Time taken minutes' }).props
       .value,
@@ -1045,7 +1100,7 @@ test.each(['removed', 'other-owner', 'corrupt', 'invalid-time'] as const)(
     );
     const before = storage.getString('stopwatchSessions');
     jest.mocked(storage.set).mockClear();
-    await press('Site check · 00:01:05');
+    await press(savedTimeLabel('Site check · 00:01:05', savedSession));
     expect(text()).toContain("Couldn't use that saved time");
     expect(
       app!.root.findByProps({ accessibilityLabel: 'Time taken minutes' }).props
@@ -1056,7 +1111,7 @@ test.each(['removed', 'other-owner', 'corrupt', 'invalid-time'] as const)(
     storage.set('stopwatchSessions', '[]');
     saveStopwatchSession(1, { ...savedSession, elapsedMs: 0 });
     await press('Try again');
-    await press('Site check · 00:00:00');
+    await press(savedTimeLabel('Site check · 00:00:00', savedSession));
     await press('No');
     await press('Save as draft');
     expect(readInspections(1)[0].timeTakenSeconds).toBe(0);
@@ -1151,7 +1206,7 @@ test('copied time alone cannot save a completely empty draft', async () => {
   saveStopwatchSession(1, savedSession);
   await mount();
   await press('Use saved stopwatch');
-  await press('Site check · 00:01:05');
+  await press(savedTimeLabel('Site check · 00:01:05', savedSession));
   await press('Save as draft');
   expect(saveInspection).not.toHaveBeenCalled();
   expect(text()).toContain('Add something before saving a draft');

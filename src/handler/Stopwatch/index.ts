@@ -51,6 +51,25 @@ export const readStopwatchSessions = (userId: number): StopwatchSession[] => {
   validateOwner(userId);
   return readSessionCollection().filter(item => item.userId === userId);
 };
+export const validateStopwatchTitle = (
+  userId: number,
+  id: string | null,
+  title: string,
+  sessions: StopwatchSession[],
+): string | null => {
+  const normalized = title.trim().toLowerCase();
+  if (!normalized) {
+    return 'Enter a session title';
+  }
+  return sessions.some(
+    item =>
+      item.userId === userId &&
+      item.id !== id &&
+      item.title.trim().toLowerCase() === normalized,
+  )
+    ? 'You already have a saved session with this title. Choose another title.'
+    : null;
+};
 export const saveStopwatchSession = (
   userId: number,
   input: Omit<StopwatchSession, 'savedAt'>,
@@ -70,6 +89,15 @@ export const saveStopwatchSession = (
     throw new Error('Invalid stopwatch session.');
   }
   const items = readSessionCollection();
+  const titleError = validateStopwatchTitle(
+    userId,
+    saved.id,
+    saved.title,
+    items,
+  );
+  if (titleError) {
+    throw new Error(titleError);
+  }
   const index = items.findIndex(
     item => item.id === saved.id && item.userId === userId,
   );

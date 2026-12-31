@@ -620,3 +620,85 @@ test('same-store screen remount revalidates saved history and cannot resume a co
   expect(readStopwatchSessions(1)).toHaveLength(1);
   expect(readStopwatchSessions(1)[0].id).toBe(id);
 });
+
+test.each(['Block A', 'block a', '  BLOCK A  '])(
+  'a duplicate title %p rejects Save before stopping or writing current progress',
+  async duplicate => {
+    saveStopwatchSession(1, {
+      id: 'saved-run',
+      userId: 1,
+      title: 'Block A',
+      elapsedMs: 1000,
+      startedAt: new Date(Date.now() - 2000).toISOString(),
+      stoppedAt: new Date(Date.now() - 1000).toISOString(),
+    });
+    await mount();
+    await title(duplicate);
+    await press('Start stopwatch');
+    await advance(2000);
+    const before = store.getState().stopwatch;
+    const current = storage.getString('currentStopwatch');
+    const history = storage.getString('stopwatchSessions');
+    jest.mocked(storage.set).mockClear();
+    await press('Save session');
+    expect(text()).toContain(
+      'You already have a saved session with this title. Choose another title.',
+    );
+    expect(store.getState().stopwatch).toBe(before);
+    expect(storage.set).not.toHaveBeenCalled();
+    expect(storage.getString('currentStopwatch')).toBe(current);
+    expect(storage.getString('stopwatchSessions')).toBe(history);
+    expect(
+      app!.root.findByType(NotificationModal).props.notification,
+    ).toBeNull();
+    await title('  bLoCk A  ');
+    expect(text()).toContain('Choose another title.');
+    await title('Block B');
+    expect(text()).not.toContain('Choose another title.');
+    await advance(1000);
+    await press('Save session');
+    expect(
+      readStopwatchSessions(1).find(item => item.title === 'Block B')
+        ?.elapsedMs,
+    ).toBe(3000);
+  },
+);
+
+test('Save checks history changed after screen load and preserves the running timer on a new collision', async () => {
+  await mount();
+  await title('New external title');
+  await press('Start stopwatch');
+  await advance(1000);
+  saveStopwatchSession(1, {
+    id: 'external-run',
+    userId: 1,
+    title: 'new EXTERNAL title',
+    elapsedMs: 1000,
+    startedAt: new Date(Date.now() - 2000).toISOString(),
+    stoppedAt: new Date(Date.now() - 1000).toISOString(),
+  });
+  const before = store.getState().stopwatch;
+  jest.mocked(storage.set).mockClear();
+  await press('Save session');
+  expect(store.getState().stopwatch).toBe(before);
+  expect(storage.set).not.toHaveBeenCalled();
+  expect(text()).toContain('Choose another title.');
+  await title(' NEW external TITLE ');
+  expect(text()).toContain('Choose another title.');
+});
+
+test('a later corrupt history read is a save failure rather than a title error and cannot stop or write the run', async () => {
+  await mount();
+  await title('Valid task');
+  await press('Start stopwatch');
+  storage.set('stopwatchSessions', '{broken');
+  const before = store.getState().stopwatch;
+  jest.mocked(storage.set).mockClear();
+  await press('Save session');
+  expect(store.getState().stopwatch).toBe(before);
+  expect(storage.set).not.toHaveBeenCalled();
+  expect(storage.getString('stopwatchSessions')).toBe('{broken');
+  expect(text()).toContain("Couldn't save this session");
+  expect(text()).not.toContain('Choose another title.');
+  expect(text()).not.toContain('Enter a session title');
+});

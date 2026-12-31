@@ -2,6 +2,7 @@ import {
   readCurrentStopwatch,
   readStopwatchSessions,
   saveStopwatchSession,
+  validateStopwatchTitle,
   writeCurrentStopwatch,
 } from '../src/handler/Stopwatch';
 import { clearUser, storage } from '../src/handler/Storage';
@@ -323,4 +324,83 @@ test('corrupt history blocks completed-ID checking without clearing a current ru
   expect(storage.set).not.toHaveBeenCalled();
   expect(storage.getString(currentKey)).toBe(current);
   expect(storage.getString(historyKey)).toBe('{broken');
+});
+
+test.each(['Block A', 'block a', '  BLOCK a  ', '\tBlock A\n'])(
+  'duplicate normalized title %p is rejected without any write or byte change',
+  title => {
+    storage.set(historyKey, JSON.stringify([saved]));
+    const before = storage.getString(historyKey);
+    jest.mocked(storage.set).mockClear();
+    expect(validateStopwatchTitle(1, 'new-run', title, [saved])).toBe(
+      'You already have a saved session with this title. Choose another title.',
+    );
+    expect(() =>
+      saveStopwatchSession(1, { ...run, id: 'new-run', title }),
+    ).toThrow('You already have a saved session with this title.');
+    expect(storage.set).not.toHaveBeenCalled();
+    expect(storage.getString(historyKey)).toBe(before);
+  },
+);
+
+test('same owner and ID may update its own normalized title and other owners may reuse it', () => {
+  saveStopwatchSession(1, run);
+  const updated = saveStopwatchSession(1, {
+    ...run,
+    title: '  BLOCK A  ',
+    elapsedMs: 7000,
+  });
+  expect(updated).toHaveLength(1);
+  expect(updated[0]).toMatchObject({
+    id: run.id,
+    title: 'BLOCK A',
+    elapsedMs: 7000,
+  });
+  const other = saveStopwatchSession(2, {
+    ...run,
+    userId: 2,
+    title: 'block a',
+  });
+  expect(other).toHaveLength(1);
+  expect(readStopwatchSessions(1)).toEqual(updated);
+  expect(
+    validateStopwatchTitle(2, 'different-id', 'Block A', updated),
+  ).toBeNull();
+});
+
+test('save revalidates latest common storage rather than an earlier display snapshot', () => {
+  const previous = readStopwatchSessions(1);
+  expect(validateStopwatchTitle(1, 'new-run', 'Block A', previous)).toBeNull();
+  saveStopwatchSession(1, run);
+  jest.mocked(storage.set).mockClear();
+  expect(() => saveStopwatchSession(1, { ...run, id: 'new-run' })).toThrow(
+    'Choose another title',
+  );
+  expect(storage.set).not.toHaveBeenCalled();
+  expect(readStopwatchSessions(1)).toHaveLength(1);
+});
+
+test('existing duplicate titles remain readable without migration or writes; renaming a different record into them is blocked', () => {
+  const duplicates = [saved, { ...saved, id: 'legacy-2', title: ' block a ' }];
+  storage.set(historyKey, JSON.stringify(duplicates));
+  jest.mocked(storage.set).mockClear();
+  expect(readStopwatchSessions(1)).toEqual(duplicates);
+  expect(storage.set).not.toHaveBeenCalled();
+  expect(() => saveStopwatchSession(1, { ...run, id: 'new-run' })).toThrow(
+    'Choose another title',
+  );
+  expect(storage.set).not.toHaveBeenCalled();
+  expect(storage.getString(historyKey)).toBe(JSON.stringify(duplicates));
+  expect(saveStopwatchSession(1, { ...run, title: 'New title' })).toHaveLength(
+    2,
+  );
+});
+
+test('pure title validation does not write and blank titles use the existing field message', () => {
+  expect(validateStopwatchTitle(1, null, '  ', [saved])).toBe(
+    'Enter a session title',
+  );
+  expect(validateStopwatchTitle(1, null, 'Another task', [saved])).toBeNull();
+  expect(storage.getString).not.toHaveBeenCalled();
+  expect(storage.set).not.toHaveBeenCalled();
 });

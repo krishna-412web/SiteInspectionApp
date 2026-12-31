@@ -1,9 +1,11 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
+  Keyboard,
   Modal,
   Pressable,
   ScrollView,
   Text,
+  TextInput,
   useWindowDimensions,
   View,
 } from 'react-native';
@@ -30,6 +32,30 @@ type Props = {
 const StopwatchPicker = ({ picker, onSelect, onClose, onRetry }: Props) => {
   const { height, fontScale } = useWindowDimensions();
   const insets = useSafeAreaInsets();
+  const [search, setSearch] = useState('');
+  const [keyboardTop, setKeyboardTop] = useState<number | null>(null);
+  const visible = picker !== null;
+  const owners = [...new Set(picker?.sessions.map(item => item.userId))]
+    .sort()
+    .join(',');
+  useEffect(() => setSearch(''), [visible, owners]);
+  useEffect(() => {
+    if (!visible) {
+      setKeyboardTop(null);
+      return;
+    }
+    setKeyboardTop(Keyboard.metrics()?.screenY ?? null);
+    const show = Keyboard.addListener('keyboardDidShow', event =>
+      setKeyboardTop(event.endCoordinates.screenY),
+    );
+    const hide = Keyboard.addListener('keyboardDidHide', () =>
+      setKeyboardTop(null),
+    );
+    return () => {
+      show.remove();
+      hide.remove();
+    };
+  }, [visible]);
   const [headerHeight, setHeaderHeight] = useState(0);
   const [footerHeight, setFooterHeight] = useState(
     theme.size.touchTarget + theme.spacing.lg * 2,
@@ -39,12 +65,20 @@ const StopwatchPicker = ({ picker, onSelect, onClose, onRetry }: Props) => {
   }
   const availableHeight = Math.max(
     0,
-    height - insets.top - insets.bottom - theme.spacing.section * 2,
+    Math.min(height, keyboardTop ?? height) -
+      insets.top -
+      insets.bottom -
+      theme.spacing.section * 2,
   );
   const rowHeight =
-    (theme.size.touchTarget + theme.spacing.lg * 2) * Math.max(1, fontScale);
+    (theme.size.touchTarget * 2 + theme.spacing.lg * 2) *
+    Math.max(1, fontScale);
+  const query = search.trim().toLowerCase();
+  const sessions = query
+    ? picker.sessions.filter(item => item.title.toLowerCase().includes(query))
+    : picker.sessions;
   const listHeight = Math.min(
-    rowHeight * Math.min(3, picker.sessions.length),
+    rowHeight * Math.min(3, sessions.length),
     Math.max(0, availableHeight - headerHeight - footerHeight - 2),
   );
   return (
@@ -56,7 +90,10 @@ const StopwatchPicker = ({ picker, onSelect, onClose, onRetry }: Props) => {
             paddingTop: insets.top + theme.spacing.section,
             paddingLeft: insets.left + theme.spacing.section,
             paddingRight: insets.right + theme.spacing.section,
-            paddingBottom: insets.bottom + theme.spacing.section,
+            paddingBottom:
+              Math.max(0, height - (keyboardTop ?? height)) +
+              insets.bottom +
+              theme.spacing.section,
           },
         ]}
       >
@@ -82,6 +119,32 @@ const StopwatchPicker = ({ picker, onSelect, onClose, onRetry }: Props) => {
               Choose a session to copy its time. Your saved stopwatch stays
               unchanged.
             </Text>
+            {!picker.error && picker.sessions.length > 0 && (
+              <View style={styles.search}>
+                <TextInput
+                  accessibilityLabel="Search saved stopwatch titles"
+                  placeholder="Search titles"
+                  placeholderTextColor={theme.colors.mutedText}
+                  value={search}
+                  onChangeText={setSearch}
+                  autoCapitalize="none"
+                  autoCorrect={false}
+                  returnKeyType="search"
+                  onSubmitEditing={Keyboard.dismiss}
+                  style={styles.searchInput}
+                />
+                {search.length > 0 && (
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel="Clear search"
+                    onPress={() => setSearch('')}
+                    style={styles.button}
+                  >
+                    <Text style={styles.buttonText}>Clear</Text>
+                  </Pressable>
+                )}
+              </View>
+            )}
             {picker.error ? (
               <Text accessibilityRole="alert" style={styles.error}>
                 {picker.error}
@@ -93,6 +156,10 @@ const StopwatchPicker = ({ picker, onSelect, onClose, onRetry }: Props) => {
                   Save a session in More → Stopwatch, then try again.
                 </Text>
               </>
+            ) : !sessions.length ? (
+              <Text accessibilityLiveRegion="polite" style={styles.message}>
+                No matching sessions. Try another title or clear the search.
+              </Text>
             ) : null}
             {(picker.error || !picker.sessions.length) && (
               <Pressable
@@ -105,10 +172,10 @@ const StopwatchPicker = ({ picker, onSelect, onClose, onRetry }: Props) => {
               </Pressable>
             )}
           </ScrollView>
-          {!picker.error && picker.sessions.length > 0 && (
+          {!picker.error && sessions.length > 0 && (
             <View style={[styles.list, { height: listHeight }]}>
               <FlashList
-                data={picker.sessions}
+                data={sessions}
                 keyExtractor={item => `${item.userId}:${item.id}`}
                 keyboardShouldPersistTaps="handled"
                 showsVerticalScrollIndicator
@@ -117,16 +184,29 @@ const StopwatchPicker = ({ picker, onSelect, onClose, onRetry }: Props) => {
                     accessibilityRole="button"
                     accessibilityLabel={`${item.title} · ${formatStopwatchTime(
                       item.elapsedMs,
-                    )}`}
+                    )} · Started at ${new Date(
+                      item.startedAt,
+                    ).toLocaleString()} · Ended at ${new Date(
+                      item.stoppedAt,
+                    ).toLocaleString()}`}
                     onPress={() => onSelect(item.id)}
                     style={[styles.session, { height: rowHeight }]}
                   >
                     <View style={styles.sessionText}>
-                      <Text numberOfLines={1} style={styles.title}>
+                      <Text
+                        numberOfLines={1}
+                        style={[styles.title, styles.sessionTitle]}
+                      >
                         {item.title}
                       </Text>
                       <Text numberOfLines={1} style={styles.duration}>
                         {formatStopwatchTime(item.elapsedMs)}
+                      </Text>
+                      <Text numberOfLines={1} style={styles.timestamp}>
+                        Started at {new Date(item.startedAt).toLocaleString()}
+                      </Text>
+                      <Text numberOfLines={1} style={styles.timestamp}>
+                        Ended at {new Date(item.stoppedAt).toLocaleString()}
                       </Text>
                     </View>
                     <Ionicons
